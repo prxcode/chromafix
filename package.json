@@ -10,7 +10,8 @@
     "demo": "node scripts/serve-demo.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "bench": "node scripts/build.mjs && tsx benchmark/run.ts"
+    "bench": "node scripts/build.mjs && tsx benchmark/run.ts && tsx benchmark/detect.ts",
+    "bench:detect": "node scripts/build.mjs && tsx benchmark/detect.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",
