@@ -30,16 +30,24 @@ Owners: **FE** = extension front end · **PA** = page analysis · **CS** = colou
 - [x] Before/after toggle + score card (pairs, worst ΔE00, changed, ms) (FE)
 - [x] `benchmark/run.ts`: palettes × {none, daltonize, ChromaFix} → `results.csv` + `summary.md` (CS)
 - [x] Pick `T` and `δ` from the first run → record in DECISIONS (CS)
-- [ ] _Stretch:_ circle to fix (FE + PA)
+- [x] _Stretch:_ circle to fix (FE + PA)
 - [x] _Stretch:_ fallback patterns/dashes for 9+ series (PA)
-- [ ] _Stretch:_ per-site memory (PA)
+- [x] _Stretch:_ per-site memory (PA)
 
 **Gate 2 (03:00): FEATURE FREEZE.** Whatever works now is the product.
+
+## Phase 2b: Extra features (done)
+- [x] Light, dark and system theme for the popup
+- [x] Manual hue and saturation tuning
+- [x] Lock a colour by hand; optimiser re-solves the rest
+- [x] Saved presets, six built-ins, share codes (export and import)
+- [x] Always fix this site (per-site permission, auto-run on load)
+- [x] Keyboard shortcuts: Alt+Shift+F fix/undo, Alt+Shift+C circle
 
 ## Phase 3: Evidence + story (03:00 → 06:00)
 - [x] Final benchmark run; paste numbers into README (CS)
 - [x] Page-level benchmark via Playwright on demo pages (CS, if time)
-- [ ] Screenshots + before/after GIF → `docs/assets/` (FE)
+- [x] Screenshots + before/after GIF → `docs/assets/` (FE)
 - [ ] Deck → `pitch/chromafix-deck.pdf` (PP)
 - [ ] Record a full backup demo video, kept on the presenter's laptop (not committed if large) (PP)
 - [ ] Optional: 2 or 3 colour-blind classmates do the legend-matching check (PP)
