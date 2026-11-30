@@ -3,6 +3,8 @@ import { scoreSet } from '../../core/score';
 import type { Vision } from '../../core/types';
 import { setSimulation } from './filter';
 import { scanPage } from './scan';
+import { planFix } from './fix';
+import { clearPlan, resume, suspend } from './inject';
 
 declare global {
   interface Window {
@@ -58,7 +60,31 @@ function handle(msg: Msg): PageState {
       state.simulating = msg.mode;
       break;
     case 'ANALYSE':
+      clearPlan();
+      state.fixed = false;
+      state.showingOriginal = false;
       state.report = analyse(msg.profile);
+      break;
+    case 'FIX': {
+      // scan the original page, not a previously fixed one
+      clearPlan();
+      const t0 = performance.now();
+      const { detail, changed } = planFix(scanPage(), visionOf(msg.profile));
+      state.report = summarise(detail, changed, performance.now() - t0);
+      state.fixed = true;
+      state.showingOriginal = false;
+      break;
+    }
+    case 'TOGGLE_ORIGINAL':
+      if (!state.fixed) break;
+      if (msg.showOriginal) suspend();
+      else resume();
+      state.showingOriginal = msg.showOriginal;
+      break;
+    case 'RESET':
+      clearPlan();
+      setSimulation(null, 0);
+      Object.assign(state, { simulating: null, fixed: false, showingOriginal: false, report: null });
       break;
     case 'GET_STATE':
       break;
