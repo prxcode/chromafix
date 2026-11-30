@@ -28,6 +28,6 @@ export interface SetScore {
 }
 
 export interface Vision {
-  types: CvdType[];
+  types: SimMode[];
   severity: number;
 }

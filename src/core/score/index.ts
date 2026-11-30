@@ -1,4 +1,4 @@
-import type { CvdType, Lab, PairScore, RGB, SetScore, Vision } from '../types';
+import type { Lab, PairScore, RGB, SetScore, SimMode, Vision } from '../types';
 import { rgbToLab } from '../color/convert';
 import { deltaE2000 } from '../color/deltaE';
 import { simulate } from '../simulate';
@@ -6,7 +6,7 @@ import { simulate } from '../simulate';
 // default threshold, tuned from the benchmark (see readme)
 export const DEFAULT_THRESHOLD = 10;
 
-export function simulatedLabs(colours: RGB[], type: CvdType, severity: number): Lab[] {
+export function simulatedLabs(colours: RGB[], type: SimMode, severity: number): Lab[] {
   return colours.map((c) => rgbToLab(simulate(c, type, severity)));
 }
 

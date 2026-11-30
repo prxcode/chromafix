@@ -17,6 +17,7 @@ const options = {
     content: 'src/extension/content/index.ts',
     popup: 'src/extension/popup/popup.ts',
     background: 'src/extension/background/index.ts',
+    headless: 'src/extension/content/headless.ts',
   },
   outdir: out,
   bundle: true,
