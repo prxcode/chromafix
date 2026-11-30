@@ -27,7 +27,7 @@ Judging weights: Innovation & problem fit 25 · **AI/data 25** · Technical exec
 6. **1:10 Name colours** (`Alt+Shift+N`): hover a slice: "Crimson · vivid red". "For shopping, clothes, anything."
 7. **1:20 Flip to Dev.** **Run audit**: numbered outlines appear on the page. Open one issue → **Preview fix** → "✓ Verified on this page". "This is the patch for the site's developers: copy, paste, done."
 8. **1:40** *(only if a model is set up and wifi is reliable)* **AI patch** → verified. Otherwise show the terminal: `npm run audit -- <url>` failing the CI job.
-9. **1:50** Page theme **Dark**: "And yes, it does dark mode, and the fix still holds."
+9. **1:50** Page theme **Dark**: the page and the popup both go dark, and the fix still holds.
 
 ### 3:00 to 4:00 · AI / data component
 - One slide, three boxes: **Simulate** (Machado 2009, the model inside Chrome DevTools) → **Score** (CIEDE2000 on every must-differ pair) → **Optimise** (seeded simulated annealing that maximises the worst-case distance while staying close to the original and keeping contrast).
@@ -99,8 +99,9 @@ One-line version if time is short: *"For 95% of people colour is decoration. For
 - [ ] `npm run demo` running; pages open at `http://localhost:5173`
 - [ ] Extension loaded from `dist/`, profile set to Deutan 100%, popup pinned to the toolbar
 - [ ] Site memory cleared before the demo (so circle-to-fix shows a real change)
-- [ ] Dev Mode off at the start (the popup remembers it); "Add shapes, icons and labels" on
-- [ ] If showing AI patches: Ollama running locally with the model pulled, tested once at the venue; otherwise skip step 8
+- [ ] Dev Mode off at the start (the popup remembers it); "Shapes, icons and labels" on; page theme on Original
+- [ ] Extension reloaded after the last `npm run build`
+- [ ] If showing AI patches: press **Connect** once at the venue (Gemini key, or Ollama running locally) and run one AI patch; otherwise skip step 8
 - [ ] Browser zoom set so the chart is readable from the back of the auditorium
 - [ ] Backup video on the presenter's desktop, tested on the venue display
 - [ ] Notifications off, other tabs closed

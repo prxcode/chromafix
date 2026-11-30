@@ -2,7 +2,7 @@
 
 > Filters show you what a page looks like. ChromaFix fixes what you can't tell apart.
 
-**Hack After Hours 2026** · ACM-W, BITS Pilani Dubai Campus · **Track: Accessibility & Inclusive Tech**
+**Hack After Hours 2026** · ACM-W, BITS Pilani Dubai Campus · **Track: Accessibility & Inclusive Tech** · v1.0.0
 
 ChromaFix is a Chrome extension with two modes:
 
@@ -46,7 +46,7 @@ flowchart LR
 | --- | --- | --- |
 | Colour-science core | `src/core/` | Pure TypeScript: conversions, simulation, scoring, optimiser. Shared by the extension, tests and benchmark |
 | Content script | `src/extension/content/` | Scans the DOM, groups must-differ sets, injects and reverts overrides, circle-to-fix overlay, tuning, auto-fix on load |
-| Popup | `src/extension/popup/` | Vision profile, presets, Simulate, Fix, before/after, score card, colour locking, theme |
+| Popup | `src/extension/popup/` | Vision profile, page theme, presets, Simulate, Fix, before/after, score card, colour locking, Dev Mode |
 | Service worker | `src/extension/background/` | Keyboard shortcuts, default profile |
 | Shared | `src/extension/shared/` | Message types, storage (profile, presets, per-site memory), share codes |
 | Benchmark | `benchmark/` | Runs the same core on a fixed corpus against two baselines |
@@ -117,13 +117,14 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | CIEDE2000 correctness | 11 reference pairs from Sharma, Wu & Dalal (2005), incl. the hue-wrap and low-chroma edge cases | All match to 4 decimals |
 | Simulation correctness | Machado Table 1 transcribed and checked (rows sum to 1, greys stay grey, exact rows at 0.1 steps, interpolation between) | Pass |
 | Optimiser properties | Fixes red/green; stays within `δ`; never lowers the worst case (all 4 vision types); deterministic; pinned colours never move; contrast floor kept; leaves the CVD-safe Okabe-Ito palette untouched | Pass |
-| Extension end-to-end | Real extension in Chromium via Playwright on all 6 demo pages: fix with cues, lock a colour, mouse-drawn circle, tuning, page theme, hover naming, auto-fix on reload, Dev Mode audit with highlights | Pass, 17–50 ms per fix |
+| Extension end-to-end | Real extension in Chromium via Playwright on all 6 demo pages, driven through the real popup buttons: fix with cues, lock a colour, mouse-drawn circle, tuning, page theme, hover naming (including photo pixels), auto-fix on reload, Dev Mode audit with highlights | Pass, 17–50 ms per fix |
+| Real website | Circle to fix on apple.com (2,000+ elements): finds the circled colours and correctly reports they are already distinct | Pass |
 | Patch verifier | All 6 deterministic patches on the dashboard verify on the live page; a deliberately weak patch is rejected | Pass |
 | AI patch loop | Mock model returns a weak patch, then a good one: the first is rejected on the page, reasons are sent back, the second is verified | Pass |
 | Trap detection | 19 hand-labelled components (14 traps, 5 accessible controls) on the demo pages | **14/14 found, 0 false positives** ([detection.md](benchmark/results/detection.md)) |
 | Palette benchmark | 47 must-differ sets (34 from published chart-library and UI-kit palettes, 13 scanned live from the demo pages), 203 colours, 3 CVD types; **no change** vs **global daltonization** vs **ChromaFix** | below |
 
-`npm test` runs 60 unit tests (colour maths, optimiser, colour names, status meaning, contrast suggestions, share codes, per-site memory, AI response parsing).
+`npm test` runs 64 unit tests (colour maths, optimiser, colour names, status meaning, contrast suggestions, share codes, per-site memory, AI response parsing, model picking).
 
 **Benchmark results**, full severity (`npm run bench` → [benchmark/results/summary.md](benchmark/results/summary.md)):
 
@@ -169,7 +170,14 @@ npm run bench                    # palette benchmark + trap detection → benchm
 npm run audit -- http://localhost:5173/trading.html --out report.md --css patch.css
 ```
 
-**Dev Mode:** click **Dev** in the popup header, then **Run audit**. For AI patches, open *AI code patches*, pick a provider (for a local model: install Ollama, run `ollama pull qwen2.5-coder:7b`, keep the default URL), press **Save**, then **AI patch** on any issue.
+**Dev Mode:** click **Dev** in the popup header, then **Run audit**. For AI patches, open *AI code patches*, pick a provider, paste your key (none for Ollama) and press **Connect**: ChromaFix lists the models your key can use and picks one. Then press **AI patch** on any issue. A Google AI Studio key works for every Gemini model; for a local model, install Ollama and run `ollama pull qwen2.5-coder:7b`.
+
+**Troubleshooting**
+
+- After `npm run build`, click **Reload** on ChromaFix in `chrome://extensions`, or Chrome keeps the old version.
+- Pages opened as `file://` need *Allow access to file URLs* in the extension's details; `npm run demo` avoids this.
+- Name colours reads photo pixels only when started from the popup or `Alt+Shift+N` (Chrome grants screenshot access on that click).
+- Browser pages (`chrome://`, the Web Store) cannot be changed by any extension.
 
 ## Repository structure
 

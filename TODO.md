@@ -56,6 +56,14 @@ Owners: **FE** = extension front end · **PA** = page analysis · **CS** = colou
 - [x] CLI audit for CI and PR previews
 - [x] Metro, trading and sign-up demo pages; labelled trap benchmark (precision/recall)
 
+## Phase 2d: Polish (done)
+- [x] Popup redesign: cards, switches, one primary action, focus rings
+- [x] Popup theme follows the page theme (manual toggle removed)
+- [x] Circle to fix works on large real pages and coloured text, icons, borders
+- [x] Name colours reads real pixels in photos and video
+- [x] AI provider presets; Connect lists models for the key and picks one
+- [x] Version 1.0.0
+
 ## Phase 3: Evidence + story (03:00 → 06:00)
 - [x] Final benchmark run; paste numbers into README (CS)
 - [x] Page-level benchmark via Playwright on demo pages (CS, if time)
@@ -66,7 +74,7 @@ Owners: **FE** = extension front end · **PA** = page analysis · **CS** = colou
 
 ## Phase 4: Submit (06:00 → 07:45)
 - [ ] README: fill every _TBD_ (team, libraries + licences, results, licence)
-- [ ] Grep the repo for secrets, `.env`, stray personal notes
+- [x] Grep the repo for secrets, `.env`, stray personal notes
 - [ ] Clean clone on another laptop → install → build → load unpacked → works (**by 07:30**)
 - [ ] Final push **by 07:45**; confirm organisers can see the repo
 - [ ] Rehearse the pitch twice with a timer (5:00 hard)
