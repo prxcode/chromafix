@@ -1,0 +1,11 @@
+{
+  "description": "Palettes designed to be CVD-safe. ChromaFix should change little or nothing here.",
+  "sets": [
+    { "id": "okabe-ito", "kind": "svg-chart", "source": "https://jfly.uni-koeln.de/color/", "licence": "palette reference", "background": "#ffffff",
+      "colours": ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7"] },
+    { "id": "viridis-5", "kind": "svg-chart", "source": "https://bids.github.io/colormap/", "licence": "CC0", "background": "#ffffff",
+      "colours": ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"] },
+    { "id": "blue-orange", "kind": "svg-chart", "source": "common CVD-safe pair", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#0072b2", "#e69f00"] }
+  ]
+}

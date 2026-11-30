@@ -1,0 +1,29 @@
+{
+  "description": "Status colours from UI kits and colour-only link styles. Chips/dots must differ from each other; links must differ from body text.",
+  "sets": [
+    { "id": "bootstrap5-status", "kind": "chips", "source": "https://getbootstrap.com/docs/5.3/customize/color/", "licence": "MIT", "background": "#ffffff",
+      "colours": ["#198754", "#dc3545", "#ffc107"] },
+    { "id": "bootstrap5-alerts-full", "kind": "chips", "source": "https://getbootstrap.com/docs/5.3/customize/color/", "licence": "MIT", "background": "#ffffff",
+      "colours": ["#198754", "#dc3545", "#ffc107", "#0dcaf0", "#0d6efd"] },
+    { "id": "material-traffic-light", "kind": "chips", "source": "https://m2.material.io/design/color/the-color-system.html", "licence": "Apache-2.0", "background": "#ffffff",
+      "colours": ["#4caf50", "#f44336", "#ffc107"] },
+    { "id": "google-brand-status", "kind": "chips", "source": "common status page pattern", "licence": "palette reference", "background": "#ffffff",
+      "colours": ["#34a853", "#ea4335", "#fbbc05"] },
+    { "id": "github-primer-2021", "kind": "chips", "source": "https://primer.style/primitives", "licence": "MIT", "background": "#ffffff",
+      "colours": ["#2da44e", "#cf222e", "#bf8700"] },
+    { "id": "flatui-rag", "kind": "chips", "source": "https://flatuicolors.com", "licence": "palette reference", "background": "#ffffff",
+      "colours": ["#2ecc71", "#e74c3c", "#f1c40f"] },
+    { "id": "pure-rag", "kind": "chips", "source": "naive red/amber/green", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#00c000", "#ff0000", "#ffbf00"] },
+    { "id": "red-green-only", "kind": "chips", "source": "naive pass/fail", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#28a745", "#dc3545"] },
+    { "id": "dark-mode-status", "kind": "chips", "source": "common dark dashboard pattern", "licence": "n/a", "background": "#1e1e1e",
+      "colours": ["#3fb950", "#f85149", "#d29922"] },
+    { "id": "link-red-on-text", "kind": "link", "source": "colour-only link pattern", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#1c1f24", "#c0392b"] },
+    { "id": "link-green-on-text", "kind": "link", "source": "colour-only link pattern", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#333333", "#2e7d32"] },
+    { "id": "link-brown-on-text", "kind": "link", "source": "colour-only link pattern", "licence": "n/a", "background": "#ffffff",
+      "colours": ["#222222", "#8b4513"] }
+  ]
+}
