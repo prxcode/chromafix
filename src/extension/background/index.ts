@@ -12,6 +12,16 @@ async function send(tabId: number, msg: Msg): Promise<PageState | null> {
   return res?.ok ? (res.state as PageState) : null;
 }
 
+// name colours: a screenshot of the visible tab lets us read photo and video pixels
+chrome.runtime.onMessage.addListener((msg: { kind?: string }, sender, reply) => {
+  if (msg?.kind !== 'CAPTURE' || !sender.tab) return false;
+  chrome.tabs
+    .captureVisibleTab(sender.tab.windowId, { format: 'png' })
+    .then((dataUrl) => reply({ ok: true, dataUrl }))
+    .catch((e) => reply({ ok: false, error: String(e) }));
+  return true;
+});
+
 // keyboard shortcuts grant activeTab, so we can inject on demand
 chrome.commands.onCommand.addListener(async (command) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

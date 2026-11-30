@@ -108,3 +108,19 @@ function mountFilter(mode: SimMode, severity: number): void {
   }
   svg.querySelector('feColorMatrix')!.setAttribute('values', values);
 }
+
+// run with our filters briefly removed, so a screenshot shows the page's real colours
+export async function withRawPage<T>(fn: () => Promise<T>): Promise<T> {
+  const hadFilter = !!document.documentElement.style.getPropertyValue('filter');
+  if (hadFilter) {
+    document.documentElement.style.removeProperty('filter');
+    mountThemeStyle(false);
+    // let the browser paint the unfiltered frame before capturing
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+  try {
+    return await fn();
+  } finally {
+    if (hadFilter) render();
+  }
+}

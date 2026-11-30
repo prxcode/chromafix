@@ -1,19 +1,33 @@
 import type { RGB } from '../../core/types';
 import { chroma, hexToRgb, parseCssColor, rgbToHex } from '../../core/color/convert';
 import { nameColour } from '../../core/color/names';
+import { withRawPage } from './filter';
 
 const TIP_ID = 'chromafix-namer';
+const MEDIA = 'img, picture, video, canvas, svg image, iframe, embed, object';
 let active = false;
+
+// cached screenshot of the visible tab, for pixels that have no css colour (photos, video)
+let shot: { ctx: CanvasRenderingContext2D; scale: number } | null = null;
+let shooting = false;
+let recapture = 0;
 
 // hover any element to hear its colour in words; click to sample any pixel (images too)
 export function setNaming(on: boolean): void {
   if (on === active) return;
   active = on;
   if (on) {
+    void capture();
+    addEventListener('scroll', scheduleCapture, true);
+    addEventListener('resize', scheduleCapture);
     addEventListener('mousemove', onMove, true);
     addEventListener('click', onClick, true);
     addEventListener('keydown', onKey, true);
   } else {
+    shot = null;
+    clearTimeout(recapture);
+    removeEventListener('scroll', scheduleCapture, true);
+    removeEventListener('resize', scheduleCapture);
     removeEventListener('mousemove', onMove, true);
     removeEventListener('click', onClick, true);
     removeEventListener('keydown', onKey, true);
@@ -29,15 +43,98 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape') setNaming(false);
 }
 
+function scheduleCapture(): void {
+  shot = null;
+  clearTimeout(recapture);
+  recapture = window.setTimeout(() => void capture(), 250);
+}
+
+async function capture(): Promise<void> {
+  if (shooting || !active) return;
+  shooting = true;
+  const tip = document.getElementById(TIP_ID);
+  if (tip) tip.style.visibility = 'hidden';
+  try {
+    const grab = () => withRawPage(() => chrome.runtime.sendMessage({ kind: 'CAPTURE' }));
+    let res = await grab();
+    // the first capture after a load or scroll can fail once while the frame settles
+    if (!res?.ok) {
+      await new Promise((r) => setTimeout(r, 300));
+      res = await grab();
+    }
+    if (!res?.ok) return;
+    const bitmap = await createImageBitmap(await (await fetch(res.dataUrl)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(bitmap, 0, 0);
+    shot = { ctx, scale: bitmap.width / innerWidth };
+  } catch {
+    shot = null;
+  } finally {
+    shooting = false;
+    if (tip) tip.style.visibility = '';
+  }
+}
+
+// average a small patch so one noisy pixel in a photo does not decide the name
+function pixelAt(x: number, y: number): RGB | null {
+  if (!shot) return null;
+  const s = shot.scale;
+  const px = Math.round(x * s);
+  const py = Math.round(y * s);
+  const r = Math.max(1, Math.round(s));
+  const d = shot.ctx.getImageData(Math.max(0, px - r), Math.max(0, py - r), r * 2 + 1, r * 2 + 1).data;
+  let R = 0, G = 0, B = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    R += d[i]; G += d[i + 1]; B += d[i + 2]; n++;
+  }
+  return n ? [R / n, G / n, B / n] : null;
+}
+
 function onMove(e: MouseEvent): void {
   const el = document.elementFromPoint(e.clientX, e.clientY);
   if (!el || el.closest(`#${TIP_ID}`)) return;
-  const picked = colourOf(el);
-  if (!picked) {
-    show(e.clientX, e.clientY, null, el.tagName === 'IMG' ? 'Click to sample this image' : 'No colour here');
+  // elements with their own colour: exact css value. photos, video and the rest: the real pixel
+  const own = el.matches(MEDIA) ? null : ownColour(el);
+  if (own) {
+    show(e.clientX, e.clientY, own, 'Click to sample the exact pixel');
     return;
   }
-  show(e.clientX, e.clientY, picked, 'Click to sample the exact pixel');
+  const px = pixelAt(e.clientX, e.clientY);
+  if (px) {
+    show(e.clientX, e.clientY, px, el.matches(MEDIA) || hasBgImage(el) ? 'Colour in this image' : 'Colour under the pointer');
+    return;
+  }
+  // never guess a photo's colour from the card behind it
+  if (el.matches(MEDIA) || hasBgImage(el)) {
+    show(e.clientX, e.clientY, null, 'Click to sample this image');
+    return;
+  }
+  const fallback = colourOf(el);
+  show(e.clientX, e.clientY, fallback, fallback ? 'Click to sample the exact pixel' : 'Click to sample this pixel');
+}
+
+// a colour this element paints itself (not inherited from a parent background)
+function ownColour(el: Element): RGB | null {
+  const cs = getComputedStyle(el);
+  if (el instanceof SVGElement) {
+    const fill = cs.fill !== 'none' ? parseCssColor(cs.fill) : null;
+    if (fill) return fill;
+    const stroke = cs.stroke !== 'none' ? parseCssColor(cs.stroke) : null;
+    if (stroke) return stroke;
+  }
+  if (hasBgImage(el)) return null;
+  const bg = parseCssColor(cs.backgroundColor);
+  const ownText = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+  if (bg && chroma(bg) >= 4) return bg;
+  if (ownText) return parseCssColor(cs.color);
+  return bg;
+}
+
+function hasBgImage(el: Element): boolean {
+  return getComputedStyle(el).backgroundImage.includes('url(');
 }
 
 async function onClick(e: MouseEvent): Promise<void> {
