@@ -1,10 +1,21 @@
 import type { SimMode } from '../../core/types';
-import { DEFAULT_PROFILE, type Msg, type PageState, type Profile, type Report } from '../shared/messages';
+import { BUILT_IN_PRESETS, DEFAULT_PROFILE, type Msg, type PageState, type Preset, type Profile, type Report } from '../shared/messages';
+import {
+  decodePreset, encodePreset, getPresets, getProfile, getSite, getTheme,
+  setPresets, setProfile, setSite, setTheme, type Theme,
+} from '../shared/storage';
+import { disableAuto, enableAuto } from '../shared/auto';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 let profile: Profile = DEFAULT_PROFILE;
+let saved: Preset[] = [];
+let theme: Theme = 'system';
 let tabId = -1;
+let origin = '';
+let page: PageState | null = null;
+let pickingFrom = '';
+
 
 async function send(msg: Msg): Promise<PageState> {
   const res = await chrome.tabs.sendMessage(tabId, msg);
@@ -16,16 +27,73 @@ async function connect(): Promise<PageState> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new Error('No active tab');
   tabId = tab.id;
+  try {
+    origin = new URL(tab.url ?? '').origin;
+  } catch {
+    origin = '';
+  }
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
   return send({ kind: 'GET_STATE' });
 }
 
+async function run(fn: () => Promise<PageState>): Promise<void> {
+  try {
+    $('error').hidden = true;
+    page = await fn();
+    renderState();
+  } catch (e) {
+    showError(e);
+  }
+}
+
+// re-run whatever is active so the page tracks the profile
+async function refresh(): Promise<PageState> {
+  await send({ kind: 'TUNE', hue: profile.hue, saturation: profile.saturation });
+  let s = await send({ kind: 'GET_STATE' });
+  if (s.simulating) s = await send({ kind: 'SIMULATE', mode: profile.type, severity: profile.severity });
+  if (s.fixed) s = await send({ kind: 'FIX', profile });
+  else if (s.report) s = await send({ kind: 'ANALYSE', profile });
+  return s;
+}
+
+
 function renderProfile(): void {
-  document.querySelectorAll<HTMLButtonElement>('#types button').forEach((b) => {
-    b.classList.toggle('on', b.dataset.type === profile.type);
-  });
+  document.querySelectorAll<HTMLButtonElement>('#types button').forEach((b) => b.classList.toggle('on', b.dataset.type === profile.type));
   $<HTMLInputElement>('severity').value = String(Math.round(profile.severity * 100));
   $('sev-val').textContent = `${Math.round(profile.severity * 100)}%`;
+  $<HTMLInputElement>('hue').value = String(profile.hue);
+  $('hue-val').textContent = `${profile.hue > 0 ? '+' : ''}${profile.hue}°`;
+  $<HTMLInputElement>('sat').value = String(Math.round(profile.saturation * 100));
+  $('sat-val').textContent = `${Math.round(profile.saturation * 100)}%`;
+  renderPresetSelect();
+}
+
+const same = (a: Profile, b: Profile) =>
+  a.type === b.type && Math.abs(a.severity - b.severity) < 0.001 && a.hue === b.hue && Math.abs(a.saturation - b.saturation) < 0.001;
+
+function renderPresetSelect(): void {
+  const sel = $<HTMLSelectElement>('preset');
+  const opt = (v: string, label: string) => `<option value="${v}">${escapeHtml(label)}</option>`;
+  sel.innerHTML =
+    opt('', 'Custom') +
+    `<optgroup label="Built-in">${BUILT_IN_PRESETS.map((p, i) => opt(`b${i}`, p.name)).join('')}</optgroup>` +
+    (saved.length ? `<optgroup label="Saved">${saved.map((p, i) => opt(`u${i}`, p.name)).join('')}</optgroup>` : '');
+  const bi = BUILT_IN_PRESETS.findIndex((p) => same(p, profile));
+  const ui = saved.findIndex((p) => same(p, profile));
+  sel.value = ui >= 0 ? `u${ui}` : bi >= 0 ? `b${bi}` : '';
+
+  $('preset-list').innerHTML = saved
+    .map((p, i) => `<li><span>${escapeHtml(p.name)}</span><button class="link" data-copy="${i}">Copy code</button><button class="link" data-del="${i}" aria-label="Delete">✕</button></li>`)
+    .join('');
+}
+
+function renderTheme(): void {
+  const root = document.documentElement;
+  if (theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  const btn = $('theme');
+  btn.textContent = theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐';
+  btn.title = `Theme: ${theme}`;
 }
 
 function fmt(n: number): string {
@@ -40,27 +108,38 @@ function swatches(hexes: string[]): string {
   return `<span class="sw">${hexes.map((h) => `<span style="background:${h}"></span>`).join('')}</span>`;
 }
 
-function renderState(s: PageState): void {
+// fixed colours are buttons: click to lock your own choice
+function pickable(before: string[], after: string[], locked: boolean[]): string {
+  return `<span class="sw">${after
+    .map((h, i) => `<button style="background:${h}" class="${locked[i] ? 'locked' : ''}" data-from="${before[i]}" data-cur="${h}" title="${locked[i] ? 'Locked by you · ' : ''}Click to choose this colour"></button>`)
+    .join('')}</span>`;
+}
+
+function renderState(): void {
+  const s = page;
+  if (!s) return;
   $<HTMLInputElement>('simulate').checked = !!s.simulating;
   const original = $<HTMLInputElement>('original');
   original.disabled = !s.fixed;
   original.checked = s.showingOriginal;
-  const r = s.report;
-  $('card').hidden = !r;
-  if (!r) return;
-  renderReport(r, s.fixed);
+  const clear = $('clear-rules');
+  clear.hidden = !s.rules;
+  clear.textContent = `Clear ${s.rules} locked colour${s.rules === 1 ? '' : 's'}`;
+  $('card').hidden = !s.report;
+  if (s.report) renderReport(s.report, s.fixed);
 }
 
 function renderReport(r: Report, fixed: boolean): void {
   $('pairs').innerHTML = beforeAfter(String(r.pairsBefore), String(r.pairsAfter), fixed);
   $('worst').innerHTML = beforeAfter(fmt(r.worstBefore), fmt(r.worstAfter), fixed);
   $('changed').textContent = fixed ? `${r.changed}/${r.colours}` : '0';
-  $('meta').textContent = `${r.sets} colour groups found · ${r.ms} ms`;
+  $('meta').textContent = `${r.sets} colour group${r.sets === 1 ? '' : 's'} found · ${r.ms} ms`;
+  $('lock-hint').hidden = !fixed || !r.sets;
   // show broken groups first
   const rows = [...r.detail].sort((a, b) => b.pairsBefore - a.pairsBefore);
   $('detail').innerHTML = rows
     .map((d) => {
-      const after = fixed && d.after.join() !== d.before.join() ? `<span class="arrow">→</span>${swatches(d.after)}` : '';
+      const after = fixed ? `<span class="arrow">→</span>${pickable(d.before, d.after, d.locked)}` : '';
       const score = fixed ? `${d.pairsBefore}→${d.pairsAfter} pairs` : `${d.pairsBefore} pairs`;
       const cue = d.fallback ? ` · +${d.fallback}` : '';
       return `<div class="set"><span class="kind">${d.kind}</span>${swatches(d.before)}${after}<span class="score">${score}${cue}</span></div>`;
@@ -69,62 +148,72 @@ function renderReport(r: Report, fixed: boolean): void {
 }
 
 function showError(e: unknown): void {
+  const msg = String(e instanceof Error ? e.message : e);
   const el = $('error');
   el.hidden = false;
-  el.textContent = String(e instanceof Error ? e.message : e).includes('Cannot access')
-    ? 'ChromaFix cannot run on this page (browser or store page).'
-    : String(e);
+  el.textContent = /Cannot access|cannot be scripted|chrome:\/\//i.test(msg) ? 'ChromaFix cannot run on this page (browser or store page).' : msg;
 }
 
-async function saveProfile(): Promise<void> {
+function note(text: string): void {
+  const el = $('note');
+  el.hidden = false;
+  el.textContent = text;
+  setTimeout(() => (el.hidden = true), 2500);
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+
+async function applyProfile(next: Profile): Promise<void> {
+  profile = next;
   renderProfile();
-  await chrome.storage.sync.set({ profile });
+  await setProfile(profile);
+  if (tabId >= 0) await run(refresh);
 }
 
-async function run(fn: () => Promise<PageState>): Promise<void> {
-  try {
-    $('error').hidden = true;
-    renderState(await fn());
-  } catch (e) {
-    showError(e);
-  }
+async function savePreset(p: Preset): Promise<void> {
+  saved = [...saved.filter((x) => x.name !== p.name), p];
+  await setPresets(saved);
+  renderPresetSelect();
 }
 
-// re-run whatever is active so the page tracks the profile
-async function refresh(): Promise<PageState> {
-  let s = await send({ kind: 'GET_STATE' });
-  if (s.simulating) s = await send({ kind: 'SIMULATE', mode: profile.type, severity: profile.severity });
-  if (s.fixed) s = await send({ kind: 'FIX', profile });
-  else if (s.report) s = await send({ kind: 'ANALYSE', profile });
-  return s;
-}
-
-async function init(): Promise<void> {
-  const stored = await chrome.storage.sync.get('profile');
-  profile = { ...DEFAULT_PROFILE, ...(stored.profile ?? {}) };
-  renderProfile();
+function bind(): void {
+  $('theme').addEventListener('click', async () => {
+    theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
+    renderTheme();
+    await setTheme(theme);
+  });
 
   document.querySelectorAll<HTMLButtonElement>('#types button').forEach((b) =>
-    b.addEventListener('click', async () => {
-      profile = { ...profile, type: b.dataset.type as SimMode };
-      await saveProfile();
-      run(refresh);
-    }),
+    b.addEventListener('click', () => applyProfile({ ...profile, type: b.dataset.type as SimMode })),
   );
+
+  $<HTMLSelectElement>('preset').addEventListener('change', (e) => {
+    const v = (e.target as HTMLSelectElement).value;
+    const p = v.startsWith('b') ? BUILT_IN_PRESETS[+v.slice(1)] : v.startsWith('u') ? saved[+v.slice(1)] : null;
+    if (p) applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation });
+  });
 
   const slider = $<HTMLInputElement>('severity');
   slider.addEventListener('input', () => {
     profile = { ...profile, severity: Number(slider.value) / 100 };
     renderProfile();
-    run(async () => {
-      const s = await send({ kind: 'GET_STATE' });
-      return s.simulating ? send({ kind: 'SIMULATE', mode: profile.type, severity: profile.severity }) : s;
-    });
+    if (page?.simulating) run(() => send({ kind: 'SIMULATE', mode: profile.type, severity: profile.severity }));
   });
-  slider.addEventListener('change', async () => {
-    await saveProfile();
-    run(refresh);
-  });
+  slider.addEventListener('change', () => applyProfile(profile));
+
+  const tune = () => {
+    profile = { ...profile, hue: Number($<HTMLInputElement>('hue').value), saturation: Number($<HTMLInputElement>('sat').value) / 100 };
+    renderProfile();
+    run(() => send({ kind: 'TUNE', hue: profile.hue, saturation: profile.saturation }));
+  };
+  $('hue').addEventListener('input', tune);
+  $('sat').addEventListener('input', tune);
+  $('hue').addEventListener('change', () => setProfile(profile));
+  $('sat').addEventListener('change', () => setProfile(profile));
+  $('tune-reset').addEventListener('click', () => applyProfile({ ...profile, hue: 0, saturation: 1 }));
 
   $<HTMLInputElement>('simulate').addEventListener('change', (e) => {
     const on = (e.target as HTMLInputElement).checked;
@@ -134,9 +223,100 @@ async function init(): Promise<void> {
     run(() => send({ kind: 'TOGGLE_ORIGINAL', showOriginal: (e.target as HTMLInputElement).checked }));
   });
   $('analyse').addEventListener('click', () => run(() => send({ kind: 'ANALYSE', profile })));
-  $('fix').addEventListener('click', () => run(() => send({ kind: 'FIX', profile })));
+  $('fix').addEventListener('click', () =>
+    run(async () => {
+      await send({ kind: 'TUNE', hue: profile.hue, saturation: profile.saturation });
+      return send({ kind: 'FIX', profile });
+    }),
+  );
+  // the popup closes when the page gets focus, so hand over and close
+  $('circle').addEventListener('click', async () => {
+    try {
+      await send({ kind: 'START_CIRCLE', profile });
+      window.close();
+    } catch (e) {
+      showError(e);
+    }
+  });
 
-  run(connect);
+  $('detail').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-from]');
+    if (!b) return;
+    pickingFrom = b.dataset.from!;
+    const picker = $<HTMLInputElement>('picker');
+    picker.value = b.dataset.cur!;
+    picker.click();
+  });
+  $('picker').addEventListener('change', (e) => {
+    const to = (e.target as HTMLInputElement).value;
+    if (pickingFrom) run(() => send({ kind: 'SET_RULE', from: pickingFrom, to, profile }));
+  });
+  $('clear-rules').addEventListener('click', () => run(() => send({ kind: 'CLEAR_RULES', profile })));
+
+  $<HTMLInputElement>('auto').addEventListener('change', async (e) => {
+    const box = e.target as HTMLInputElement;
+    try {
+      const site = await getSite(origin);
+      if (box.checked) {
+        box.checked = await enableAuto(origin);
+        if (!box.checked) return note('Permission not granted');
+      } else {
+        await disableAuto(origin);
+      }
+      await setSite(origin, { ...site, auto: box.checked });
+      note(box.checked ? 'This site will be fixed every time it loads' : 'Auto-fix off for this site');
+    } catch (err) {
+      box.checked = false;
+      showError(err);
+    }
+  });
+
+  $('preset-save').addEventListener('click', async () => {
+    const name = $<HTMLInputElement>('preset-name').value.trim();
+    if (!name) return note('Give the preset a name first');
+    await savePreset({ name, ...profile });
+    $<HTMLInputElement>('preset-name').value = '';
+    note(`Saved "${name}"`);
+  });
+  $('preset-list').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.del) {
+      saved = saved.filter((_, i) => i !== +t.dataset.del!);
+      await setPresets(saved);
+      renderPresetSelect();
+    } else if (t.dataset.copy) {
+      await navigator.clipboard.writeText(encodePreset(saved[+t.dataset.copy]));
+      note('Share code copied');
+    }
+  });
+  $('share').addEventListener('click', async () => {
+    const name = $<HTMLInputElement>('preset-name').value.trim() || 'My ChromaFix setup';
+    await navigator.clipboard.writeText(encodePreset({ name, ...profile }));
+    note('Share code copied. Paste it to a friend.');
+  });
+  $('import').addEventListener('click', async () => {
+    try {
+      const p = decodePreset($<HTMLInputElement>('import-code').value);
+      await savePreset(p);
+      $<HTMLInputElement>('import-code').value = '';
+      await applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation });
+      note(`Imported "${p.name}"`);
+    } catch (e) {
+      note(e instanceof Error ? e.message : 'Invalid code');
+    }
+  });
+}
+
+async function init(): Promise<void> {
+  [profile, saved, theme] = await Promise.all([getProfile(), getPresets(), getTheme()]);
+  renderTheme();
+  renderProfile();
+  bind();
+  await run(connect);
+  const web = /^https?:/.test(origin);
+  $('origin').textContent = web ? new URL(origin).host : '';
+  $<HTMLInputElement>('auto').disabled = !web;
+  if (web) $<HTMLInputElement>('auto').checked = (await getSite(origin)).auto;
 }
 
 init();

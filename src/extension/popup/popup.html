@@ -9,17 +9,21 @@
   <header>
     <img src="icons/icon48.png" alt="" width="22" height="22">
     <h1>ChromaFix</h1>
+    <button id="theme" class="icon" title="Theme: system" aria-label="Switch theme"></button>
   </header>
 
   <section>
-    <label class="label">My colour vision</label>
+    <div class="label-row">
+      <label class="label" for="preset">My colour vision</label>
+      <select id="preset" aria-label="Preset"></select>
+    </div>
     <div class="seg" id="types">
       <button data-type="protan">Protan</button>
       <button data-type="deutan">Deutan</button>
       <button data-type="tritan">Tritan</button>
       <button data-type="achroma">Mono</button>
     </div>
-    <label class="label" for="severity">Severity <span id="sev-val"></span></label>
+    <label class="label" for="severity">Severity <span class="val" id="sev-val"></span></label>
     <input id="severity" type="range" min="0" max="100" step="5">
   </section>
 
@@ -32,6 +36,9 @@
     <button id="analyse" class="secondary">Analyse</button>
     <button id="fix" class="primary">Fix colours</button>
   </section>
+  <section class="row">
+    <button id="circle" class="secondary wide">Circle to fix <kbd>Alt+Shift+C</kbd></button>
+  </section>
 
   <section id="card" hidden>
     <div class="stats">
@@ -41,8 +48,41 @@
     </div>
     <p class="meta" id="meta"></p>
     <div id="detail"></div>
+    <p class="hint" id="lock-hint" hidden>Click a fixed colour to choose it yourself. The rest re-solve around it.</p>
+    <input type="color" id="picker" hidden>
   </section>
 
+  <details id="tune-box">
+    <summary>Tune colours</summary>
+    <label class="label" for="hue">Hue shift <span class="val" id="hue-val"></span></label>
+    <input id="hue" type="range" min="-180" max="180" step="5">
+    <label class="label" for="sat">Saturation <span class="val" id="sat-val"></span></label>
+    <input id="sat" type="range" min="0" max="200" step="5">
+    <button id="tune-reset" class="link">Reset tuning</button>
+  </details>
+
+  <details id="preset-box">
+    <summary>Presets and sharing</summary>
+    <div class="row">
+      <input id="preset-name" type="text" placeholder="Name this setup" maxlength="40">
+      <button id="preset-save" class="secondary small">Save</button>
+    </div>
+    <ul id="preset-list"></ul>
+    <div class="row">
+      <button id="share" class="secondary small wide">Copy share code</button>
+    </div>
+    <div class="row">
+      <input id="import-code" type="text" placeholder="Paste a CHROMAFIX- code">
+      <button id="import" class="secondary small">Import</button>
+    </div>
+  </details>
+
+  <section class="site">
+    <label class="switch"><input type="checkbox" id="auto"> Always fix <span id="origin"></span></label>
+    <button id="clear-rules" class="link" hidden></button>
+  </section>
+
+  <p class="note" id="note" hidden></p>
   <p class="error" id="error" hidden></p>
   <script src="popup.js"></script>
 </body>
