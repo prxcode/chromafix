@@ -1,8 +1,8 @@
 import type { SimMode } from '../../core/types';
 import { BUILT_IN_PRESETS, DEFAULT_PROFILE, type Msg, type PageTheme, type PageState, type Preset, type Profile, type Report } from '../shared/messages';
 import {
-  decodePreset, encodePreset, getPresets, getProfile, getSite, getTheme,
-  setPresets, setProfile, setSite, setTheme, type Theme,
+  decodePreset, encodePreset, getPresets, getProfile, getSite,
+  setPresets, setProfile, setSite,
 } from '../shared/storage';
 import { disableAuto, enableAuto } from '../shared/auto';
 import { initDev } from './dev';
@@ -11,7 +11,6 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 let profile: Profile = DEFAULT_PROFILE;
 let saved: Preset[] = [];
-let theme: Theme = 'system';
 let tabId = -1;
 let origin = '';
 let page: PageState | null = null;
@@ -25,7 +24,9 @@ async function send(msg: Msg): Promise<PageState> {
 }
 
 async function connect(): Promise<PageState> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // ?tab=<id> lets automated ui tests drive the popup against a chosen tab
+  const forced = Number(new URLSearchParams(location.search).get('tab'));
+  const [tab] = forced ? [await chrome.tabs.get(forced)] : await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new Error('No active tab');
   tabId = tab.id;
   try {
@@ -68,6 +69,7 @@ function renderProfile(): void {
   $<HTMLInputElement>('sat').value = String(Math.round(profile.saturation * 100));
   $('sat-val').textContent = `${Math.round(profile.saturation * 100)}%`;
   $<HTMLInputElement>('cues').checked = profile.cues;
+  renderTheme();
   document.querySelectorAll<HTMLButtonElement>('#page-theme button').forEach((b) => b.classList.toggle('on', b.dataset.theme === profile.pageTheme));
   renderPresetSelect();
 }
@@ -87,17 +89,17 @@ function renderPresetSelect(): void {
   sel.value = ui >= 0 ? `u${ui}` : bi >= 0 ? `b${bi}` : '';
 
   $('preset-list').innerHTML = saved
-    .map((p, i) => `<li><span>${escapeHtml(p.name)}</span><button class="link" data-copy="${i}">Copy code</button><button class="link" data-del="${i}" aria-label="Delete">✕</button></li>`)
+    .map((p, i) => `<li><span>${escapeHtml(p.name)}</span>` +
+      `<button class="icon-btn" data-copy="${i}" title="Copy share code" aria-label="Copy share code for ${escapeHtml(p.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5"/></svg></button>` +
+      `<button class="icon-btn" data-del="${i}" title="Delete" aria-label="Delete ${escapeHtml(p.name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg></button></li>`)
     .join('');
 }
 
+// the popup follows the page theme; original follows the system setting
 function renderTheme(): void {
   const root = document.documentElement;
-  if (theme === 'system') delete root.dataset.theme;
-  else root.dataset.theme = theme;
-  const btn = $('theme');
-  btn.textContent = theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐';
-  btn.title = `Theme: ${theme}`;
+  if (profile.pageTheme === 'original') delete root.dataset.theme;
+  else root.dataset.theme = profile.pageTheme;
 }
 
 function fmt(n: number): string {
@@ -130,10 +132,12 @@ function renderState(): void {
   clear.hidden = !s.rules;
   clear.textContent = `Clear ${s.rules} locked colour${s.rules === 1 ? '' : 's'}`;
   $('namer').setAttribute('aria-pressed', String(s.naming));
-  $('namer').textContent = s.naming ? 'Stop naming' : 'Name colours';
+  $('namer-label').textContent = s.naming ? 'Stop' : 'Name';
   $('card').hidden = !s.report;
   if (s.report) renderReport(s.report, s.fixed);
 }
+
+const KIND_NAMES: Record<string, string> = { 'svg-chart': 'Chart', chips: 'Status', legend: 'Legend', link: 'Links', form: 'Form', circled: 'Circled' };
 
 function renderReport(r: Report, fixed: boolean): void {
   $('pairs').innerHTML = beforeAfter(String(r.pairsBefore), String(r.pairsAfter), fixed);
@@ -148,8 +152,8 @@ function renderReport(r: Report, fixed: boolean): void {
     .map((d) => {
       const after = fixed ? `<span class="arrow">→</span>${pickable(d.before, d.after, d.locked)}` : '';
       const score = fixed ? `${d.pairsBefore}→${d.pairsAfter} pairs` : `${d.pairsBefore} pairs`;
-      const cue = d.fallback ? ` · +${d.fallback}` : '';
-      return `<div class="set"><span class="kind">${d.kind}</span>${swatches(d.before)}${after}<span class="score">${score}${cue}</span></div>`;
+      const cue = fixed && d.fallback ? `<span class="cue">Added ${d.fallback}</span>` : '';
+      return `<div class="set"><span class="kind">${KIND_NAMES[d.kind] ?? d.kind}</span><span class="swatches">${swatches(d.before)}${after}</span><span class="score">${score}</span>${cue}</div>`;
     })
     .join('');
 }
@@ -187,11 +191,6 @@ async function savePreset(p: Preset): Promise<void> {
 }
 
 function bind(): void {
-  $('theme').addEventListener('click', async () => {
-    theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
-    renderTheme();
-    await setTheme(theme);
-  });
 
   document.querySelectorAll<HTMLButtonElement>('#types button').forEach((b) =>
     b.addEventListener('click', () => applyProfile({ ...profile, type: b.dataset.type as SimMode })),
@@ -303,7 +302,8 @@ function bind(): void {
     note(`Saved "${name}"`);
   });
   $('preset-list').addEventListener('click', async (e) => {
-    const t = e.target as HTMLElement;
+    const t = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!t) return;
     if (t.dataset.del) {
       saved = saved.filter((_, i) => i !== +t.dataset.del!);
       await setPresets(saved);
@@ -332,14 +332,13 @@ function bind(): void {
 }
 
 async function init(): Promise<void> {
-  [profile, saved, theme] = await Promise.all([getProfile(), getPresets(), getTheme()]);
-  renderTheme();
+  [profile, saved] = await Promise.all([getProfile(), getPresets()]);
   renderProfile();
   bind();
   await run(connect);
   await initDev({ send, note, showError });
   const web = /^https?:/.test(origin);
-  $('origin').textContent = web ? new URL(origin).host : '';
+  $('origin').textContent = web ? `Fix ${new URL(origin).host} every time it loads` : 'Not available on this page';
   $<HTMLInputElement>('auto').disabled = !web;
   if (web) $<HTMLInputElement>('auto').checked = (await getSite(origin)).auto;
 }

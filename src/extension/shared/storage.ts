@@ -1,7 +1,5 @@
 import { DEFAULT_PROFILE, type Preset, type Profile } from './messages';
 
-export type Theme = 'system' | 'light' | 'dark';
-
 // per-site memory: locked colours (original hex -> chosen hex) and auto-fix flag
 export interface SiteData {
   auto: boolean;
@@ -25,15 +23,6 @@ export async function getPresets(): Promise<Preset[]> {
 
 export async function setPresets(presets: Preset[]): Promise<void> {
   await chrome.storage.sync.set({ presets });
-}
-
-export async function getTheme(): Promise<Theme> {
-  const { theme } = await chrome.storage.sync.get('theme');
-  return theme === 'light' || theme === 'dark' ? theme : 'system';
-}
-
-export async function setTheme(theme: Theme): Promise<void> {
-  await chrome.storage.sync.set({ theme });
 }
 
 export async function getSite(origin: string): Promise<SiteData> {

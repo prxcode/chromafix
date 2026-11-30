@@ -6,131 +6,161 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
-    <img src="icons/icon48.png" alt="" width="22" height="22">
-    <h1>ChromaFix</h1>
-    <button id="dev-toggle" class="pill" aria-pressed="false" title="Developer mode: audit this page">Dev</button>
-    <button id="theme" class="icon" title="Theme: system" aria-label="Switch theme"></button>
+  <header class="top">
+    <img src="icons/icon48.png" alt="" width="24" height="24">
+    <div class="brand">
+      <h1>ChromaFix</h1>
+      <span class="sub">Colour you can tell apart</span>
+    </div>
+    <button id="dev-toggle" class="pill" aria-pressed="false" title="Developer mode: audit this page">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/></svg>Dev
+    </button>
   </header>
 
-  <div id="user-mode">
-  <section>
-    <div class="label-row">
-      <label class="label" for="preset">My colour vision</label>
-      <select id="preset" aria-label="Preset"></select>
-    </div>
-    <div class="seg" id="types">
-      <button data-type="protan">Protan</button>
-      <button data-type="deutan">Deutan</button>
-      <button data-type="tritan">Tritan</button>
-      <button data-type="achroma">Mono</button>
-    </div>
-    <label class="label" for="severity">Severity <span class="val" id="sev-val"></span></label>
-    <input id="severity" type="range" min="0" max="100" step="5">
-    <label class="switch top"><input type="checkbox" id="cues"> Add shapes, icons and labels too</label>
-    <label class="label">Page theme</label>
-    <div class="seg seg3" id="page-theme">
-      <button data-theme="original">Original</button>
-      <button data-theme="dark">Dark</button>
-      <button data-theme="light">Light</button>
-    </div>
-  </section>
+  <main id="user-mode">
+    <section class="card">
+      <div class="row-between">
+        <label class="title" for="preset">Colour vision</label>
+        <select id="preset" class="select"></select>
+      </div>
+      <div class="seg seg4" id="types" role="group" aria-label="Vision type">
+        <button data-type="protan">Protan</button>
+        <button data-type="deutan">Deutan</button>
+        <button data-type="tritan">Tritan</button>
+        <button data-type="achroma">Mono</button>
+      </div>
+      <div class="row-between slim">
+        <label for="severity">Severity</label>
+        <span class="val" id="sev-val"></span>
+      </div>
+      <input id="severity" type="range" min="0" max="100" step="5">
+    </section>
 
-  <section class="row">
-    <label class="switch"><input type="checkbox" id="simulate"> Simulate</label>
-    <label class="switch"><input type="checkbox" id="original" disabled> Show original</label>
-  </section>
+    <section class="card">
+      <div class="row-between">
+        <span class="title">Page</span>
+        <div class="seg seg3 compact" id="page-theme" role="group" aria-label="Page theme">
+          <button data-theme="original" title="Keep the site's own colours">Original</button>
+          <button data-theme="dark" title="Make the page dark">Dark</button>
+          <button data-theme="light" title="Make the page light">Light</button>
+        </div>
+      </div>
+      <label class="switch-row">
+        <span><b>Simulate my vision</b><small>See the page the way your profile does</small></span>
+        <input type="checkbox" class="toggle" id="simulate">
+      </label>
+      <label class="switch-row">
+        <span><b>Shapes, icons and labels</b><small>Add what colour was standing in for</small></span>
+        <input type="checkbox" class="toggle" id="cues">
+      </label>
+      <label class="switch-row">
+        <span><b>Show original</b><small>Compare with the page before fixing</small></span>
+        <input type="checkbox" class="toggle" id="original" disabled>
+      </label>
+    </section>
 
-  <section class="row">
-    <button id="analyse" class="secondary">Analyse</button>
-    <button id="fix" class="primary">Fix colours</button>
-  </section>
-  <section class="row">
-    <button id="circle" class="secondary wide">Circle to fix</button>
-    <button id="namer" class="secondary wide" aria-pressed="false">Name colours</button>
-  </section>
-
-  <section id="card" hidden>
-    <div class="stats">
-      <div><span class="num" id="pairs"></span><span class="cap">confusable pairs</span></div>
-      <div><span class="num" id="worst"></span><span class="cap">worst-case ΔE00</span></div>
-      <div><span class="num" id="changed"></span><span class="cap">colours changed</span></div>
-    </div>
-    <p class="meta" id="meta"></p>
-    <div id="detail"></div>
-    <p class="hint" id="lock-hint" hidden>Click a fixed colour to choose it yourself. The rest re-solve around it.</p>
-    <input type="color" id="picker" hidden>
-  </section>
-
-  <details id="tune-box">
-    <summary>Tune colours</summary>
-    <label class="label" for="hue">Hue shift <span class="val" id="hue-val"></span></label>
-    <input id="hue" type="range" min="-180" max="180" step="5">
-    <label class="label" for="sat">Saturation <span class="val" id="sat-val"></span></label>
-    <input id="sat" type="range" min="0" max="200" step="5">
-    <button id="tune-reset" class="link">Reset tuning</button>
-  </details>
-
-  <details id="preset-box">
-    <summary>Presets and sharing</summary>
-    <div class="row">
-      <input id="preset-name" type="text" placeholder="Name this setup" maxlength="40">
-      <button id="preset-save" class="secondary small">Save</button>
-    </div>
-    <ul id="preset-list"></ul>
-    <div class="row">
-      <button id="share" class="secondary small wide">Copy share code</button>
-    </div>
-    <div class="row">
-      <input id="import-code" type="text" placeholder="Paste a CHROMAFIX- code">
-      <button id="import" class="secondary small">Import</button>
-    </div>
-  </details>
-
-  </div>
-
-  <div id="dev-mode" hidden>
-    <section>
-      <p class="hint">Audits this page as shipped for protan, deutan and tritan vision against WCAG 1.4.1, 1.4.3 and 1.4.11, then suggests verified fixes.</p>
-      <div class="row">
-        <button id="audit" class="primary">Run audit</button>
-        <label class="switch"><input type="checkbox" id="highlight" disabled> Highlight issues</label>
+    <section class="actions">
+      <button id="fix" class="btn primary">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2 14 8-8M9 2v2M13 6h-2M12.5 3.5 11 5M7 3.5 8 4.5M12.5 8.5 11.5 7.5"/></svg>
+        Fix colours
+      </button>
+      <div class="grid3">
+        <button id="analyse" class="btn tile" title="Find colours you can't tell apart">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+          Analyse
+        </button>
+        <button id="circle" class="btn tile" title="Draw around something still confusing (Alt+Shift+C)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="7" rx="6" ry="4.5" stroke-dasharray="2.5 2"/><path d="M5 11.5 4 15"/></svg>
+          Circle
+        </button>
+        <button id="namer" class="btn tile" aria-pressed="false" title="Hover to hear colour names (Alt+Shift+N)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5V3h5.5l6.5 6.5-5.5 5.5z"/><circle cx="5" cy="6" r="1"/></svg>
+          <span id="namer-label">Name</span>
+        </button>
       </div>
     </section>
-    <section id="audit-card" hidden>
+
+    <section id="card" class="card report" hidden>
+      <div class="stats">
+        <div><span class="num" id="pairs"></span><span class="cap">confusable pairs</span></div>
+        <div><span class="num" id="worst"></span><span class="cap">worst ΔE00</span></div>
+        <div><span class="num" id="changed"></span><span class="cap">colours changed</span></div>
+      </div>
+      <p class="meta" id="meta"></p>
+      <div id="detail"></div>
+      <p class="hint" id="lock-hint" hidden>Click a fixed colour to pick your own. The rest re-solve around it.</p>
+      <input type="color" id="picker" class="sr-only" tabindex="-1" aria-hidden="true">
+    </section>
+
+    <details id="tune-box" class="card fold">
+      <summary><span class="title">Tune colours</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></summary>
+      <div class="row-between slim"><label for="hue">Hue shift</label><span class="val" id="hue-val"></span></div>
+      <input id="hue" type="range" min="-180" max="180" step="5">
+      <div class="row-between slim"><label for="sat">Saturation</label><span class="val" id="sat-val"></span></div>
+      <input id="sat" type="range" min="0" max="200" step="5">
+      <button id="tune-reset" class="link">Reset tuning</button>
+    </details>
+
+    <details id="preset-box" class="card fold">
+      <summary><span class="title">Presets and sharing</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></summary>
+      <div class="field">
+        <input id="preset-name" class="input" type="text" placeholder="Name this setup" maxlength="40" aria-label="Preset name">
+        <button id="preset-save" class="btn small">Save</button>
+      </div>
+      <ul id="preset-list"></ul>
+      <button id="share" class="btn small full">Copy share code for current setup</button>
+      <div class="field">
+        <input id="import-code" class="input" type="text" placeholder="Paste a CHROMAFIX- code" aria-label="Share code">
+        <button id="import" class="btn small">Import</button>
+      </div>
+    </details>
+  </main>
+
+  <main id="dev-mode" hidden>
+    <section class="card">
+      <span class="title">Developer audit</span>
+      <p class="hint">Checks the page as shipped for protan, deutan and tritan vision against WCAG 1.4.1, 1.4.3 and 1.4.11, and suggests fixes verified on this page.</p>
+      <button id="audit" class="btn primary">Run audit</button>
+      <label class="switch-row">
+        <span><b>Highlight issues on page</b></span>
+        <input type="checkbox" class="toggle" id="highlight" disabled>
+      </label>
+    </section>
+    <section id="audit-card" class="card" hidden>
       <div class="stats" id="audit-counts"></div>
       <p class="meta" id="audit-meta"></p>
       <ol id="issues"></ol>
-      <div class="row">
-        <button id="copy-css" class="secondary">Copy CSS patch</button>
-        <button id="copy-md" class="secondary">Copy report</button>
+      <div class="grid2">
+        <button id="copy-css" class="btn small">Copy CSS patch</button>
+        <button id="copy-md" class="btn small">Copy report</button>
       </div>
     </section>
-    <details id="ai-box">
-      <summary>AI code patches (optional)</summary>
-      <p class="hint">Bring your own model. Only the HTML of the component you click is sent, and every patch is checked on this page before you see it. Keys stay in this browser.</p>
-      <label class="label" for="ai-provider">Provider</label>
-      <select id="ai-provider">
-        <option value="openai">OpenAI-compatible (Ollama, LM Studio, OpenRouter…)</option>
-        <option value="gemini">Google Gemini</option>
-      </select>
+    <details id="ai-box" class="card fold">
+      <summary><span class="title">AI code patches</span><span class="tag">optional</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></summary>
+      <p class="hint">Bring your own model. Only the HTML of the component you click is sent, every patch is checked on this page first, and keys stay in this browser.</p>
+      <label class="label" for="ai-preset">Provider</label>
+      <select id="ai-preset" class="select full"></select>
       <label class="label" for="ai-base">Server URL</label>
-      <input id="ai-base" type="text" placeholder="http://localhost:11434/v1">
+      <input id="ai-base" class="input full" type="text">
       <label class="label" for="ai-model">Model</label>
-      <input id="ai-model" type="text">
+      <input id="ai-model" class="input full" type="text">
       <label class="label" for="ai-key">API key</label>
-      <input id="ai-key" type="password" placeholder="Not needed for local models" autocomplete="off">
-      <div class="row top"><button id="ai-save" class="secondary small">Save</button></div>
+      <input id="ai-key" class="input full" type="password" autocomplete="off">
+      <p class="hint" id="ai-help"></p>
+      <button id="ai-save" class="btn small">Save</button>
     </details>
-  </div>
+  </main>
 
-  <section class="site">
-    <label class="switch"><input type="checkbox" id="auto"> Always fix <span id="origin"></span></label>
+  <footer class="card site">
+    <label class="switch-row">
+      <span><b>Always fix this site</b><small id="origin">Not available on this page</small></span>
+      <input type="checkbox" class="toggle" id="auto">
+    </label>
     <button id="clear-rules" class="link" hidden></button>
-  </section>
+  </footer>
 
-  <p class="note" id="note" hidden></p>
-  <p class="error" id="error" hidden></p>
+  <p class="banner note" id="note" role="status" hidden></p>
+  <p class="banner error" id="error" role="alert" hidden></p>
   <script src="popup.js"></script>
 </body>
 </html>
