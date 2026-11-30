@@ -1,5 +1,5 @@
 import type { Audit, Issue, Msg, PageState, PreviewResult } from '../shared/messages';
-import { endpointOrigin, GEMINI_DEFAULT_MODEL, generatePatch, getAi, setAi, type AiSettings } from '../shared/llm';
+import { AI_PRESETS, endpointOrigin, GEMINI_DEFAULT_MODEL, generatePatch, getAi, setAi, type AiPreset, type AiSettings } from '../shared/llm';
 
 export interface DevContext {
   send: (msg: Msg) => Promise<PageState>;
@@ -48,18 +48,24 @@ export async function initDev(c: DevContext): Promise<void> {
   $('copy-md').addEventListener('click', () => copy(audit?.markdown ?? '', 'Markdown report copied'));
   $('issues').addEventListener('click', onIssueAction);
 
-  $('ai-provider').addEventListener('change', () => {
-    const p = $<HTMLSelectElement>('ai-provider').value;
-    toggleBase(p === 'openai');
-    if (p === 'gemini' && !$<HTMLInputElement>('ai-model').value.startsWith('gemini')) $<HTMLInputElement>('ai-model').value = GEMINI_DEFAULT_MODEL;
+  // picking a provider fills in its url and a starting model
+  $('ai-preset').addEventListener('change', () => {
+    const p = presetOf($<HTMLSelectElement>('ai-preset').value);
+    $<HTMLInputElement>('ai-base').value = p.baseUrl;
+    $<HTMLInputElement>('ai-model').value = p.model;
+    showPreset(p);
   });
   $('ai-save').addEventListener('click', async () => {
+    const p = presetOf($<HTMLSelectElement>('ai-preset').value);
     const next: AiSettings = {
-      provider: $<HTMLSelectElement>('ai-provider').value as AiSettings['provider'],
-      baseUrl: $<HTMLInputElement>('ai-base').value.trim() || 'http://localhost:11434/v1',
-      model: $<HTMLInputElement>('ai-model').value.trim(),
+      preset: p.id,
+      provider: p.provider,
+      baseUrl: $<HTMLInputElement>('ai-base').value.trim(),
+      model: $<HTMLInputElement>('ai-model').value.trim() || (p.provider === 'gemini' ? GEMINI_DEFAULT_MODEL : ''),
       key: $<HTMLInputElement>('ai-key').value.trim(),
     };
+    if (p.provider === 'openai' && !/^https?:\/\//.test(next.baseUrl)) return ctx.note('Add the server URL first');
+    if (!next.model) return ctx.note('Add a model id first');
     try {
       // ask for access to this one endpoint while we still have the click
       const granted = await chrome.permissions.request({ origins: [`${endpointOrigin(next)}/*`] });
@@ -80,17 +86,28 @@ function setDev(on: boolean): void {
   document.querySelector<HTMLElement>('.site')!.hidden = on;
 }
 
+function presetOf(id: string): AiPreset {
+  return AI_PRESETS.find((p) => p.id === id) ?? AI_PRESETS[AI_PRESETS.length - 1];
+}
+
 function renderAi(): void {
-  $<HTMLSelectElement>('ai-provider').value = ai.provider;
+  const sel = $<HTMLSelectElement>('ai-preset');
+  sel.innerHTML = AI_PRESETS.map((p) => `<option value="${p.id}">${p.label}</option>`).join('');
+  // settings saved before presets existed fall back to a matching preset
+  const id = ai.preset || (ai.provider === 'gemini' ? 'gemini' : AI_PRESETS.find((p) => p.baseUrl && p.baseUrl === ai.baseUrl)?.id ?? 'custom');
+  sel.value = id;
   $<HTMLInputElement>('ai-base').value = ai.baseUrl;
   $<HTMLInputElement>('ai-model').value = ai.model;
   $<HTMLInputElement>('ai-key').value = ai.key;
-  toggleBase(ai.provider === 'openai');
+  showPreset(presetOf(id));
 }
 
-function toggleBase(show: boolean): void {
-  $('ai-base').hidden = !show;
-  (document.querySelector('label[for="ai-base"]') as HTMLElement).hidden = !show;
+function showPreset(p: AiPreset): void {
+  const local = p.id === 'ollama';
+  $('ai-base').hidden = p.provider === 'gemini';
+  (document.querySelector('label[for="ai-base"]') as HTMLElement).hidden = p.provider === 'gemini';
+  $<HTMLInputElement>('ai-key').placeholder = local ? 'Not needed for local models' : 'Paste your key (stays in this browser)';
+  $('ai-help').textContent = p.help;
 }
 
 function renderAudit(): void {
@@ -108,7 +125,7 @@ function renderAudit(): void {
       return `<li data-id="${i.id}">
         <div class="t">${esc(i.title)}<span class="sc">WCAG ${i.sc}</span></div>
         <div class="d">${esc(i.detail)}</div>
-        ${changed ? `<div class="set">${sw(i.colours)}<span class="arrow">→</span>${sw(i.suggested)}</div>` : ''}
+        ${changed ? `<div class="swap">${sw(i.colours)}<span class="arrow">→</span>${sw(i.suggested)}</div>` : ''}
         <div class="acts">
           <button class="link" data-act="preview">Preview fix</button>
           <button class="link" data-act="copy">Copy CSS</button>

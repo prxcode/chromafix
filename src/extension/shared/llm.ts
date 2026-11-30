@@ -3,6 +3,7 @@ import type { Issue } from './messages';
 export type Provider = 'gemini' | 'openai';
 
 export interface AiSettings {
+  preset: string;
   provider: Provider;
   key: string;
   model: string;
@@ -15,7 +16,27 @@ export interface AiPatch {
   explanation: string;
 }
 
+export interface AiPreset {
+  id: string;
+  label: string;
+  provider: Provider;
+  baseUrl: string;
+  model: string;
+  help: string;
+}
+
+// model ids change often: the help text says where to copy the current one
+export const AI_PRESETS: AiPreset[] = [
+  { id: 'gemini', label: 'Google Gemini (free tier)', provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash', help: 'Free key at aistudio.google.com. Fast and reliable for JSON output.' },
+  { id: 'nvidia', label: 'NVIDIA build (Nemotron)', provider: 'openai', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'nvidia/llama-3.3-nemotron-super-49b-v1', help: 'Free credits at build.nvidia.com. Open a model there and copy its exact model id if this one has changed.' },
+  { id: 'groq', label: 'Groq (free tier)', provider: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', help: 'Free key at console.groq.com. Very fast. Check the model list there if this id has changed.' },
+  { id: 'openrouter', label: 'OpenRouter', provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: '', help: 'Key at openrouter.ai. Pick any model id; ids ending in :free cost nothing.' },
+  { id: 'ollama', label: 'Ollama (local, works offline)', provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'qwen2.5-coder:7b', help: 'No key. Install Ollama, then run: ollama pull qwen2.5-coder:7b. If you get 403, set OLLAMA_ORIGINS=chrome-extension://*' },
+  { id: 'custom', label: 'Other OpenAI-compatible server', provider: 'openai', baseUrl: '', model: '', help: 'Any server with a /chat/completions endpoint.' },
+];
+
 export const DEFAULT_AI: AiSettings = {
+  preset: 'ollama',
   provider: 'openai',
   key: '',
   model: 'qwen2.5-coder:7b',
