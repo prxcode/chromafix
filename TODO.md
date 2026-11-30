@@ -44,6 +44,18 @@ Owners: **FE** = extension front end · **PA** = page analysis · **CS** = colou
 - [x] Always fix this site (per-site permission, auto-run on load)
 - [x] Keyboard shortcuts: Alt+Shift+F fix/undo, Alt+Shift+C circle
 
+## Phase 2c: Two modes (done)
+- [x] Chart cues: dashes, hatching, direct end-of-line labels from the legend
+- [x] Status icons on dots and chips (✓ ✕ ! i by hue meaning)
+- [x] Form fields with colour-only error/success states: icon, word, dashed border
+- [x] Name colours on hover + eyedropper for any pixel
+- [x] Page theme: dark / light for web pages
+- [x] Dev Mode: WCAG 1.4.1 / 1.4.3 / 1.4.11 audit, numbered highlights, CSS patch, Markdown report
+- [x] Live patch verifier (rejects weak patches)
+- [x] AI patches: bring your own model (Ollama / OpenAI-compatible / Gemini), verify-and-retry loop
+- [x] CLI audit for CI and PR previews
+- [x] Metro, trading and sign-up demo pages; labelled trap benchmark (precision/recall)
+
 ## Phase 3: Evidence + story (03:00 → 06:00)
 - [x] Final benchmark run; paste numbers into README (CS)
 - [x] Page-level benchmark via Playwright on demo pages (CS, if time)

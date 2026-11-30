@@ -4,7 +4,10 @@
 
 **Hack After Hours 2026** · ACM-W, BITS Pilani Dubai Campus · **Track: Accessibility & Inclusive Tech**
 
-ChromaFix is a Chrome extension that finds information carried by colour alone on live web pages (chart series, legends, status chips, links) and recolours only the colours that a colour-blind viewer can't tell apart, keeping the rest of the page's design unchanged.
+ChromaFix is a Chrome extension with two modes:
+
+- **For colour-blind people:** it finds information carried by colour alone on live web pages (chart series, legends, status dots, form errors, links), recolours only the colours that *you* can't tell apart, and adds the shapes, icons and labels that colour was standing in for.
+- **For developers (Dev Mode and CLI):** it audits a page against WCAG colour rules for protan, deutan and tritan vision and hands back a CSS patch that has already been verified on the live page.
 
 | What a deutan viewer sees: before | After ChromaFix |
 | --- | --- |
@@ -48,30 +51,46 @@ flowchart LR
 | Shared | `src/extension/shared/` | Message types, storage (profile, presets, per-site memory), share codes |
 | Benchmark | `benchmark/` | Runs the same core on a fixed corpus against two baselines |
 
-Everything runs locally in the browser. No backend, no accounts, no API keys, and no page content leaves the machine.
+Everything runs locally in the browser. No backend, no accounts, no API keys, and no page content leaves the machine. The one exception is optional: in Dev Mode, a developer can connect their own model to generate code patches (see section 3).
 
 ### Features
+
+**Mode 1: for colour-blind people**
 
 | Feature | What it does |
 | --- | --- |
 | **Fix colours** | Finds every group of colours that must stay different and recolours only the ones that clash for *your* vision. Everything else stays as designed. |
+| **Shapes, icons and labels** | On by default. Charts get dash styles, hatching and **direct labels** at the end of each line; status dots and chips get ✓ ✕ ! icons; form fields whose error or success is shown only by border colour get "✕ Error" / "✓ OK" and a dashed border; colour-only links are underlined. |
 | **Your vision profile** | Protan, deutan, tritan or monochrome, with a severity slider (mild to strong). |
-| **Simulate** | Shows the page as your profile sees it, to check a fix or to show others what you see. |
-| **Show original** | One click flips between the original page and the fixed one. |
+| **Name colours** | Hover anything to read its colour in plain English ("Crimson · vivid red"); click to sample any pixel, including product photos and heatmaps (`Alt+Shift+N`). |
+| **Page theme** | Make any site dark or light. Hues are kept, photos and video are left as they are, and it combines with the fix. |
+| **Simulate / Show original** | See the page as your profile sees it; flip between original and fixed. |
 | **Circle to fix** | Draw around anything still confusing (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
-| **Lock a colour** | Click any fixed colour in the score card and pick your own. It is pinned and the optimiser re-solves the other colours around it. |
-| **Tune colours** | Manual hue shift and saturation sliders, for people who prefer to adjust by eye. |
-| **Presets and sharing** | Six built-in presets; save your own; copy a `CHROMAFIX-…` share code and send it to a friend, parent or classmate, who imports it in one paste. |
-| **Remember this site** | Locked and circled colours are stored per site. **Always fix** asks permission for that one site only and fixes it every time it loads. |
-| **Redundant cues** | When colour alone can't separate a group: hatch patterns on fills, dashes on lines, matching legend swatches; colour-only links are underlined. |
-| **Light, dark or system theme** | For the popup. |
-| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle to fix. |
+| **Lock a colour** | Click any fixed colour in the score card and pick your own. It is pinned and the optimiser re-solves the rest around it. |
+| **Tune colours** | Manual hue shift and saturation sliders. |
+| **Presets and sharing** | Six built-in presets; save your own; copy a `CHROMAFIX-…` share code that someone else imports in one paste. |
+| **Remember this site** | Locked and circled colours are stored per site. **Always fix** asks permission for that one site and fixes it on every load. |
+| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle, `Alt+Shift+N` name colours. The popup has a light, dark or system theme. |
 
-| Circle to fix | Popup (dark theme) |
+**Mode 2: for developers**
+
+| Feature | What it does |
 | --- | --- |
-| ![Drawing a loop around status chips](docs/assets/circle-to-fix.png) | ![ChromaFix popup in dark theme](docs/assets/popup-dark.png) |
+| **Dev Mode audit** | One toggle in the popup. Checks the page as shipped against WCAG 1.4.1 *Use of Color* (confusable chart and status colours, colour-only form states and links), 1.4.3 text contrast and 1.4.11 graphics contrast, for all three vision types at once. Issues are numbered on the page. |
+| **Verified CSS patch** | Every issue comes with a patch (colours from the optimiser, contrast fixes, underlines). **Preview fix** applies it to the live page and re-measures before you copy it. Copy one fix, the whole patch, or a Markdown report for a ticket. |
+| **AI code patches (optional)** | Bring your own model: any OpenAI-compatible server (a local Ollama model works offline) or Google Gemini. The model writes the patch; ChromaFix applies it to the live page and re-measures. A failing patch is sent back once with the reasons, and is labelled "do not ship" if it still fails. |
+| **CLI for CI** | `npm run audit -- <url>` runs the same audit headless on any URL or PR preview, writes the report and CSS patch, and exits non-zero when issues are found. |
 
-**Privacy.** ChromaFix runs only when you click it or press a shortcut (`activeTab`). Always-fix asks for one site at a time and can be turned off. Settings sync through your browser account; nothing is sent anywhere else.
+| Charts and forms, as a deutan viewer sees them after Fix | Developer audit |
+| --- | --- |
+| ![Metro map with dashed green line and direct labels](docs/assets/metro-cues.png) | ![Audit outlines numbered by WCAG criterion](docs/assets/dev-audit.png) |
+| ![Form fields with Error and OK labels](docs/assets/form-cues.png) | ![Popup in Dev Mode](docs/assets/popup-dev.png) |
+
+| Name colours | Page theme: dark | Popup |
+| --- | --- | --- |
+| ![Tooltip reading Crimson, vivid red](docs/assets/name-colours.png) | ![Dashboard in dark theme with fix](docs/assets/page-dark.png) | ![Popup with vision, cues and page theme](docs/assets/popup-light.png) |
+
+**Privacy.** ChromaFix runs only when you click it or press a shortcut (`activeTab`). Always-fix asks for one site at a time. Settings sync through your browser account. AI patches are off unless a developer sets up a model; then only the HTML of the one component they click is sent, and keys are stored in that browser only.
 
 ## 3. AI / data component
 
@@ -84,11 +103,13 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 
    Separation stops being rewarded at 1.5 × `T`, so the search moves colours only as far as needed. Only colours that are part of a confusable pair are allowed to move; everything else on the page is pinned.
 
-4. **Fall back.** If no palette clears `T`, it adds redundant cues: hatch patterns on fills, dash styles on lines, and matching patterns on legend swatches. Links that differ from body text by colour alone are always underlined (WCAG 1.4.1).
+4. **Add what colour was standing in for.** Charts get dashes, hatching and direct labels taken from their own legend; status colours are mapped to meaning by hue (green → ✓, red → ✕, amber → !) and get icons; form fields whose state is only a border colour get an icon and a word. With cues switched off, patterns are still added wherever no palette clears `T`.
+5. **Audit and verify (Dev Mode).** The same detector checks all three vision types plus WCAG contrast, and every suggested patch, deterministic or AI-written, is applied to the live page and re-scored before it is shown. The AI never gets the last word: the colour maths does.
 
 ### Why this approach
 - A page-wide filter has no notion of which colours must differ. The decision of *what* to change and *to what* is the product, and this component makes it.
 - No model is trained, on purpose: there is no labelled dataset for this task, and a perceptual model + optimiser is **inspectable, deterministic and testable**. Every number on the score card can be traced back to a formula.
+- The optional language model is used only where it is good (writing code in a developer's style) and is never trusted unchecked: our own scorer is the judge.
 
 ### How we tested it
 | Test | Method | Result |
@@ -96,30 +117,33 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | CIEDE2000 correctness | 11 reference pairs from Sharma, Wu & Dalal (2005), incl. the hue-wrap and low-chroma edge cases | All match to 4 decimals |
 | Simulation correctness | Machado Table 1 transcribed and checked (rows sum to 1, greys stay grey, exact rows at 0.1 steps, interpolation between) | Pass |
 | Optimiser properties | Fixes red/green; stays within `δ`; never lowers the worst case (all 4 vision types); deterministic; pinned colours never move; contrast floor kept; leaves the CVD-safe Okabe-Ito palette untouched | Pass |
-| Extension end-to-end | Real extension loaded in Chromium via Playwright: analyse → simulate → fix → show original; lock a colour; draw a circle with the mouse; tuning; auto-fix on reload; popup themes and presets | Pass, 30–50 ms per fix |
-| Benchmark | 42 must-differ sets (34 from published chart-library and UI-kit palettes, 8 scanned live from the demo pages), 193 colours, 3 CVD types; **no change** vs **global daltonization** vs **ChromaFix** | below |
+| Extension end-to-end | Real extension in Chromium via Playwright on all 6 demo pages: fix with cues, lock a colour, mouse-drawn circle, tuning, page theme, hover naming, auto-fix on reload, Dev Mode audit with highlights | Pass, 17–50 ms per fix |
+| Patch verifier | All 6 deterministic patches on the dashboard verify on the live page; a deliberately weak patch is rejected | Pass |
+| AI patch loop | Mock model returns a weak patch, then a good one: the first is rejected on the page, reasons are sent back, the second is verified | Pass |
+| Trap detection | 19 hand-labelled components (14 traps, 5 accessible controls) on the demo pages | **14/14 found, 0 false positives** ([detection.md](benchmark/results/detection.md)) |
+| Palette benchmark | 47 must-differ sets (34 from published chart-library and UI-kit palettes, 13 scanned live from the demo pages), 203 colours, 3 CVD types; **no change** vs **global daltonization** vs **ChromaFix** | below |
 
-`npm test` runs 42 unit tests, including share-code parsing and per-site memory.
+`npm test` runs 60 unit tests (colour maths, optimiser, colour names, status meaning, contrast suggestions, share codes, per-site memory, AI response parsing).
 
 **Benchmark results**, full severity (`npm run bench` → [benchmark/results/summary.md](benchmark/results/summary.md)):
 
 | Vision | Method | Confusable pairs | Sets still failing | Colours unchanged | Mean shift of changed colours (ΔE00) |
 | --- | --- | --- | --- | --- | --- |
-| Deutan | No change | 72 | 31 / 42 | 100% | – |
-| | Global daltonization | 30 | 12 / 42 | 7% | 13.3 |
-| | **ChromaFix** | **0** | **0 / 42** | **44%** | **9.8** |
-| Protan | No change | 49 | 24 / 42 | 100% | – |
-| | Global daltonization | 24 | 10 / 42 | 6% | 17.1 |
-| | **ChromaFix** | **0** | **0 / 42** | **60%** | **10.1** |
-| Tritan | No change | 18 | 9 / 42 | 100% | – |
-| | Global daltonization | 25 *(worse)* | 14 / 42 | 4% | 10.7 |
-| | **ChromaFix** | **0** | **0 / 42** | **85%** | 12.8 |
+| Deutan | No change | 75 | 34 / 47 | 100% | – |
+| | Global daltonization | 30 | 12 / 47 | 6% | 13.3 |
+| | **ChromaFix** | **0** | **0 / 47** | **44%** | **9.4** |
+| Protan | No change | 49 | 24 / 47 | 100% | – |
+| | Global daltonization | 24 | 10 / 47 | 6% | 17.2 |
+| | **ChromaFix** | **0** | **0 / 47** | **62%** | **10.1** |
+| Tritan | No change | 18 | 9 / 47 | 100% | – |
+| | Global daltonization | 25 *(worse)* | 14 / 47 | 3% | 10.8 |
+| | **ChromaFix** | **0** | **0 / 47** | **86%** | 12.8 |
 
-What this shows: a global filter changes almost every colour and still leaves sets broken (for tritan it creates new collisions). ChromaFix clears every set while leaving roughly half or more of all colours untouched. Optimising takes 10 to 18 ms per set on a laptop.
+What this shows: a global filter changes almost every colour and still leaves sets broken (for tritan it creates new collisions). ChromaFix clears every set while leaving roughly half or more of all colours untouched. Optimising takes 7 to 14 ms per set on a laptop.
 
 **Parameters.** Confusable threshold `T` = ΔE00 10 and fidelity budget `δ` = ΔE00 30. With `T` = 10, the Okabe-Ito palette (designed to be CVD-safe) scores 0 confusable pairs for all three types, while common defaults such as d3 Category10 and Tableau 10 fail, which matches published guidance on those palettes.
 
-**Honest caveats.** On 9 to 10 colour palettes ChromaFix has to move most colours (mean shift 12 to 19 ΔE00), and some only just clear the threshold (Plotly default: worst case 10.3). The benchmark corpus is small and was built by the team (see section 4). It measures separation under a simulation model; it is not a study with colour-blind people.
+**Honest caveats.** On 9 to 10 colour palettes ChromaFix has to move most colours (mean shift 12 to 19 ΔE00), and some only just clear the threshold (Plotly default: worst case 10.3). The benchmark corpus is small and was built by the team (see section 4). The detection pages and labels were made by us too, so 100% there means "catches the patterns we designed for", not "catches everything on the web". It measures separation under a simulation model; it is not a study with colour-blind people.
 
 ## Run it
 
@@ -140,18 +164,22 @@ npm run demo         # serves the demo pages at http://localhost:5173
 
 ```bash
 npm test                         # unit tests
-npx playwright install chromium  # once, for the page benchmark
-npm run bench                    # writes benchmark/results/summary.md and results.csv
+npx playwright install chromium  # once, for benchmarks and the CLI
+npm run bench                    # palette benchmark + trap detection → benchmark/results/
+npm run audit -- http://localhost:5173/trading.html --out report.md --css patch.css
 ```
+
+**Dev Mode:** click **Dev** in the popup header, then **Run audit**. For AI patches, open *AI code patches*, pick a provider (for a local model: install Ollama, run `ollama pull qwen2.5-coder:7b`, keep the default URL), press **Save**, then **AI patch** on any issue.
 
 ## Repository structure
 
 ```
 src/core/          colour science: color/, simulate/, score/, optimise/
-src/extension/     background/, content/, popup/, shared/
+src/extension/     background/, content/ (scan, fix, cues, audit, namer, circle), popup/ (incl. dev mode), shared/
+cli/               audit command for CI and PR previews
 public/            manifest.json, icons/
-tests/core/        unit and property tests
-benchmark/         corpus/, results/, runner
+tests/             core/ and ext/ unit tests
+benchmark/         corpus/, results/, palette and detection runners
 demo/pages/        offline pages used in the live demo
 docs/assets/       screenshots and diagrams
 pitch/             pitch deck (PDF)
@@ -165,11 +193,13 @@ pitch/             pitch deck (PDF)
 | Sharma, Wu & Dalal (2005), *The CIEDE2000 Color-Difference Formula* | ΔE00 test data | Academic publication, cited |
 | Fidaner, Lin & Ozguven, *Analysis of Color Blindness* (daltonization) | Global baseline in the benchmark | Cited |
 | Benchmark palettes | Default palettes of d3, Tableau, Chart.js, Google Charts, Excel, Plotly, ggplot2, ColorBrewer, seaborn; status colours of Bootstrap, Material, GitHub Primer; Okabe-Ito and viridis as CVD-safe controls | Hex values only, with source URL and licence per entry in [benchmark/corpus/palettes/](benchmark/corpus/palettes/) |
-| Demo pages | Written by the team for this project | Same as repo |
+| CSS named colours | Colour names in the hover tool (nearest by CIEDE2000) | W3C CSS Color Module Level 4 |
+| Demo pages | Written by the team for this project, including a made-up metro map and market chart | Same as repo |
+| Optional model APIs | Dev Mode AI patches only, with the developer's own key or local model: Google Gemini API, or any OpenAI-compatible server (e.g. Ollama) | Provider's terms; off by default |
 
 **Libraries (development only, nothing is bundled from third parties):** TypeScript (Apache-2.0), esbuild (MIT), Vitest (MIT), tsx (MIT), Playwright (Apache-2.0). All colour maths (conversions, CIEDE2000, simulation, optimiser) is written from the papers above.
 
-No datasets with personal data, no pretrained models, and no third-party APIs are used. The extension makes no network requests.
+No datasets with personal data are used. The user-facing extension makes no network requests; the only optional network use is the developer-configured model in Dev Mode.
 
 ## 5. Team
 
@@ -185,13 +215,15 @@ No datasets with personal data, no pretrained models, and no third-party APIs ar
 - Simulation approximates real colour vision; severity varies from person to person.
 - Canvas-rendered charts (and images) are not recoloured: their pixels have no per-series elements to change.
 - Content inside shadow DOM or cross-origin iframes is not scanned yet.
+- Page theme flips brightness with a CSS filter (like other dark-mode tools); sites with their own dark mode look better using that.
+- AI patches need a developer-provided model; quality depends on it, which is why every patch is verified and failing ones are labelled.
 - Charts that redraw after Fix (live data, hover redraws) need Fix pressed again; always-fix sites re-run once 1.5 s after load to catch late-drawn charts.
 - Grouping which colours "belong together" is heuristic (nearest shared container, plus merging groups that share a palette, such as a chart and its legend).
 - Not clinically validated. Any user feedback reported is a small, directional sample.
 
 ## What's next
 
-Canvas chart support, Firefox, a developer audit with CSS patch export, and a study with colour-blind users.
+Canvas chart support, a GitHub Action around the CLI, Firefox, and a study with colour-blind users.
 
 ## Licence
 
