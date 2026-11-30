@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
+    "demo": "node scripts/serve-demo.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "bench": "node scripts/build.mjs && tsx benchmark/run.ts"
