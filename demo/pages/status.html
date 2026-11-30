@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service Status</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+    .up { background: #34a853; }
+    .down { background: #ea4335; }
+    .slow { background: #fbbc05; }
+    .grid { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; }
+    .grid span { height: 26px; border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Student Services Status</h1>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Right now</h2>
+      <table>
+        <tr><td><span class="dot up"></span>Learning portal</td><td>Operational</td></tr>
+        <tr><td><span class="dot down"></span>Exam registration</td><td>Outage</td></tr>
+        <tr><td><span class="dot slow"></span>Library search</td><td>Slow</td></tr>
+        <tr><td><span class="dot up"></span>Wi-Fi</td><td>Operational</td></tr>
+        <tr><td><span class="dot down"></span>Printing</td><td>Outage</td></tr>
+      </table>
+    </section>
+    <section class="card">
+      <h2>Exam registration, last 30 days</h2>
+      <div class="grid" id="uptime"></div>
+    </section>
+    <section class="card">
+      <h2>Build checks</h2>
+      <table>
+        <tr><td>unit tests</td><td><span class="chip ok">passed</span></td></tr>
+        <tr><td>lint</td><td><span class="chip fail">failed</span></td></tr>
+        <tr><td>e2e</td><td><span class="chip warn">flaky</span></td></tr>
+        <tr><td>deploy</td><td><span class="chip ok">passed</span></td></tr>
+      </table>
+      <p class="copy">Two checks need attention. See the <a href="#">lint log</a> and the
+      <a href="#">e2e history</a> before merging.</p>
+    </section>
+  </main>
+  <script>
+    // fixed pattern so the page looks the same every demo
+    const days = 'uuuuuuuusuuuuduuuuuuussuudduuu';
+    const grid = document.getElementById('uptime');
+    for (const d of days) {
+      const s = document.createElement('span');
+      s.className = d === 'u' ? 'up' : d === 'd' ? 'down' : 'slow';
+      grid.appendChild(s);
+    }
+  </script>
+</body>
+</html>

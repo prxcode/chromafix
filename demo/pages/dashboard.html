@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Energy Dashboard</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <h1>Campus Energy Dashboard</h1>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Power use by building (kWh)</h2>
+      <svg id="lines" width="100%" viewBox="0 0 460 240" role="img" aria-label="Line chart"></svg>
+      <div class="legend" id="lines-legend"></div>
+    </section>
+
+    <section class="card">
+      <h2>Building status</h2>
+      <table>
+        <tr><th>Building</th><th>Meter</th><th>Status</th></tr>
+        <tr><td>Library</td><td>M-101</td><td><span class="chip ok">Online</span></td></tr>
+        <tr><td>Labs</td><td>M-204</td><td><span class="chip fail">Offline</span></td></tr>
+        <tr><td>Hostel A</td><td>M-310</td><td><span class="chip warn">Degraded</span></td></tr>
+        <tr><td>Auditorium</td><td>M-412</td><td><span class="chip ok">Online</span></td></tr>
+        <tr><td>Cafeteria</td><td>M-518</td><td><span class="chip fail">Offline</span></td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Share of total use</h2>
+      <svg id="pie" width="100%" viewBox="0 0 460 220" role="img" aria-label="Pie chart"></svg>
+    </section>
+
+    <section class="card">
+      <h2>Notes</h2>
+      <p class="copy">Usage spiked in the <a href="#">Labs building</a> after the new equipment arrived.
+      Facilities has opened a <a href="#">maintenance ticket</a> and will publish the
+      <a href="#">monthly report</a> on Friday. Meters marked offline are not counted in totals.</p>
+    </section>
+  </main>
+
+  <script>
+    // series colours chosen to collide under red-green cvd
+    const series = [
+      { name: 'Library', color: '#d62728', data: [42, 48, 45, 52, 58, 55, 61] },
+      { name: 'Labs', color: '#2ca02c', data: [30, 36, 44, 47, 50, 63, 70] },
+      { name: 'Hostel A', color: '#ff7f0e', data: [22, 25, 31, 29, 34, 38, 36] },
+      { name: 'Auditorium', color: '#8c564b', data: [12, 18, 15, 20, 26, 22, 28] },
+    ];
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('lines');
+    const x = (i) => 40 + i * 66, y = (v) => 220 - v * 2.8;
+    for (let g = 0; g <= 70; g += 10) {
+      const l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', 40); l.setAttribute('x2', 440); l.setAttribute('y1', y(g)); l.setAttribute('y2', y(g));
+      l.setAttribute('stroke', '#e6e8eb');
+      svg.appendChild(l);
+    }
+    for (const s of series) {
+      const p = document.createElementNS(ns, 'polyline');
+      p.setAttribute('points', s.data.map((v, i) => `${x(i)},${y(v)}`).join(' '));
+      p.setAttribute('fill', 'none'); p.setAttribute('stroke', s.color); p.setAttribute('stroke-width', 3);
+      svg.appendChild(p);
+      s.data.forEach((v, i) => {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', x(i)); c.setAttribute('cy', y(v)); c.setAttribute('r', 4); c.setAttribute('fill', s.color);
+        svg.appendChild(c);
+      });
+      document.getElementById('lines-legend').insertAdjacentHTML('beforeend',
+        `<span class="item"><span class="swatch" style="background:${s.color}"></span>${s.name}</span>`);
+    }
+
+    // pie with the same palette plus one more
+    const slices = [['Library', 34, '#d62728'], ['Labs', 29, '#2ca02c'], ['Hostel A', 21, '#ff7f0e'], ['Auditorium', 16, '#8c564b']];
+    const pie = document.getElementById('pie');
+    let a0 = -Math.PI / 2;
+    for (const [name, pct, color] of slices) {
+      const a1 = a0 + (pct / 100) * Math.PI * 2;
+      const [cx, cy, r] = [110, 110, 90];
+      const large = a1 - a0 > Math.PI ? 1 : 0;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M${cx},${cy} L${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 ${large} 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} Z`);
+      path.setAttribute('fill', color);
+      pie.appendChild(path);
+      a0 = a1;
+    }
+    slices.forEach(([name, pct, color], i) => {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', 240); rect.setAttribute('y', 50 + i * 30); rect.setAttribute('width', 14); rect.setAttribute('height', 14);
+      rect.setAttribute('fill', color);
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', 262); t.setAttribute('y', 62 + i * 30); t.setAttribute('font-size', 14); t.setAttribute('fill', '#1c1f24');
+      t.textContent = `${name} ${pct}%`;
+      pie.appendChild(rect); pie.appendChild(t);
+    });
+  </script>
+</body>
+</html>

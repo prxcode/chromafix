@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quarterly Sales</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <h1>Quarterly Sales by Region</h1>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Revenue (AED k), stacked by region</h2>
+      <svg id="bars" width="100%" viewBox="0 0 460 260" role="img" aria-label="Stacked bar chart"></svg>
+      <div class="legend" id="bars-legend"></div>
+    </section>
+    <section class="card">
+      <h2>Target vs actual</h2>
+      <svg id="ta" width="100%" viewBox="0 0 460 260" role="img" aria-label="Grouped bar chart"></svg>
+      <div class="legend" id="ta-legend"></div>
+    </section>
+  </main>
+  <script>
+    const ns = 'http://www.w3.org/2000/svg';
+    // palette with several red-green collisions
+    const regions = [
+      { name: 'Dubai', color: '#e15759', v: [120, 135, 150, 160] },
+      { name: 'Abu Dhabi', color: '#59a14f', v: [90, 95, 110, 118] },
+      { name: 'Sharjah', color: '#f28e2b', v: [60, 66, 70, 82] },
+      { name: 'Ajman', color: '#9c755f', v: [30, 34, 40, 38] },
+      { name: 'RAK', color: '#edc948', v: [20, 26, 22, 30] },
+    ];
+    const svg = document.getElementById('bars');
+    ['Q1', 'Q2', 'Q3', 'Q4'].forEach((q, i) => {
+      let base = 240;
+      for (const r of regions) {
+        const h = r.v[i] * 0.5;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', 50 + i * 100); rect.setAttribute('width', 60);
+        rect.setAttribute('y', base - h); rect.setAttribute('height', h);
+        rect.setAttribute('fill', r.color);
+        svg.appendChild(rect);
+        base -= h;
+      }
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', 68 + i * 100); t.setAttribute('y', 256); t.setAttribute('font-size', 12); t.textContent = q;
+      svg.appendChild(t);
+    });
+    for (const r of regions) {
+      document.getElementById('bars-legend').insertAdjacentHTML('beforeend',
+        `<span class="item"><span class="swatch" style="background:${r.color}"></span>${r.name}</span>`);
+    }
+
+    // classic red vs green target/actual pair
+    const ta = document.getElementById('ta');
+    const pairs = [['Target', '#4caf50'], ['Actual', '#f44336']];
+    [[300, 280], [320, 330], [350, 315], [380, 398]].forEach(([tv, av], i) => {
+      [tv, av].forEach((v, j) => {
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', 50 + i * 100 + j * 32); rect.setAttribute('width', 28);
+        rect.setAttribute('y', 240 - v * 0.55); rect.setAttribute('height', v * 0.55);
+        rect.setAttribute('fill', pairs[j][1]);
+        ta.appendChild(rect);
+      });
+    });
+    for (const [n, c] of pairs) {
+      document.getElementById('ta-legend').insertAdjacentHTML('beforeend',
+        `<span class="item"><span class="swatch" style="background:${c}"></span>${n}</span>`);
+    }
+  </script>
+</body>
+</html>
