@@ -9,7 +9,7 @@ Severity 1, confusable threshold ΔE00 < 10. A colour counts as unchanged if it 
 | --- | --- | --- | --- | --- | --- | --- |
 | No change | 49 | 24 / 47 | 10.0 | 100% | 0.0 | – |
 | Global daltonization | 24 | 10 / 47 | 20.1 | 6% | 17.2 | 0.0 |
-| **ChromaFix** | 0 | 0 / 47 | 15.1 | 62% | 10.1 | 12.9 |
+| **ChromaFix** | 0 | 0 / 47 | 15.1 | 62% | 10.1 | 12.6 |
 
 ## deutan
 
@@ -17,7 +17,7 @@ Severity 1, confusable threshold ΔE00 < 10. A colour counts as unchanged if it 
 | --- | --- | --- | --- | --- | --- | --- |
 | No change | 75 | 34 / 47 | 6.0 | 100% | 0.0 | – |
 | Global daltonization | 30 | 12 / 47 | 20.4 | 6% | 13.3 | 0.0 |
-| **ChromaFix** | 0 | 0 / 47 | 15.1 | 44% | 9.4 | 13.8 |
+| **ChromaFix** | 0 | 0 / 47 | 15.1 | 44% | 9.4 | 14.6 |
 
 ## tritan
 
@@ -25,7 +25,7 @@ Severity 1, confusable threshold ΔE00 < 10. A colour counts as unchanged if it 
 | --- | --- | --- | --- | --- | --- | --- |
 | No change | 18 | 9 / 47 | 17.3 | 100% | 0.0 | – |
 | Global daltonization | 25 | 14 / 47 | 17.1 | 3% | 10.8 | 0.0 |
-| **ChromaFix** | 0 | 0 / 47 | 17.3 | 86% | 12.8 | 6.8 |
+| **ChromaFix** | 0 | 0 / 47 | 17.3 | 86% | 12.8 | 7.0 |
 
 ## Sets that ChromaFix could not fully fix by colour alone
 

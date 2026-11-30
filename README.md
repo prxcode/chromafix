@@ -65,12 +65,12 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | **Name colours** | Hover anything to read its colour in plain English ("Crimson · vivid red"); click to sample any pixel, including product photos and heatmaps (`Alt+Shift+N`). |
 | **Page theme** | Make any site dark or light. Hues are kept, photos and video are left as they are, and it combines with the fix. |
 | **Simulate / Show original** | See the page as your profile sees it; flip between original and fixed. |
-| **Circle to fix** | Draw around anything still confusing (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
+| **Circle to fix** | Draw around anything still confusing, including coloured text, icons and borders (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
 | **Lock a colour** | Click any fixed colour in the score card and pick your own. It is pinned and the optimiser re-solves the rest around it. |
 | **Tune colours** | Manual hue shift and saturation sliders. |
 | **Presets and sharing** | Six built-in presets; save your own; copy a `CHROMAFIX-…` share code that someone else imports in one paste. |
 | **Remember this site** | Locked and circled colours are stored per site. **Always fix** asks permission for that one site and fixes it on every load. |
-| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle, `Alt+Shift+N` name colours. The popup has a light, dark or system theme. |
+| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle, `Alt+Shift+N` name colours. The popup follows the page theme (Original follows your system setting). |
 
 **Mode 2: for developers**
 
@@ -78,7 +78,7 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | --- | --- |
 | **Dev Mode audit** | One toggle in the popup. Checks the page as shipped against WCAG 1.4.1 *Use of Color* (confusable chart and status colours, colour-only form states and links), 1.4.3 text contrast and 1.4.11 graphics contrast, for all three vision types at once. Issues are numbered on the page. |
 | **Verified CSS patch** | Every issue comes with a patch (colours from the optimiser, contrast fixes, underlines). **Preview fix** applies it to the live page and re-measures before you copy it. Copy one fix, the whole patch, or a Markdown report for a ticket. |
-| **AI code patches (optional)** | Bring your own model: any OpenAI-compatible server (a local Ollama model works offline) or Google Gemini. The model writes the patch; ChromaFix applies it to the live page and re-measures. A failing patch is sent back once with the reasons, and is labelled "do not ship" if it still fails. |
+| **AI code patches (optional)** | Bring your own model, with one-click presets for Google Gemini, NVIDIA build (Nemotron), Groq, OpenRouter, a local Ollama model (works offline) or any OpenAI-compatible server. The model writes the patch; ChromaFix applies it to the live page and re-measures. A failing patch is sent back once with the reasons, and is labelled "do not ship" if it still fails. |
 | **CLI for CI** | `npm run audit -- <url>` runs the same audit headless on any URL or PR preview, writes the report and CSS patch, and exits non-zero when issues are found. |
 
 | Charts and forms, as a deutan viewer sees them after Fix | Developer audit |
