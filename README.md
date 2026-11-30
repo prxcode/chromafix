@@ -6,7 +6,11 @@
 
 ChromaFix is a Chrome extension that finds information carried by colour alone on live web pages (chart series, legends, status chips, links) and recolours only the colours that a colour-blind viewer can't tell apart, keeping the rest of the page's design unchanged.
 
-<!-- TODO: hero GIF of before/after → docs/assets/demo.gif -->
+| What a deutan viewer sees: before | After ChromaFix |
+| --- | --- |
+| ![Before: Library and Labs lines look the same, Online and Offline chips look the same](docs/assets/deutan-before.png) | ![After: every line and chip is distinct](docs/assets/deutan-after.png) |
+
+*Both screenshots use the deutan simulation, so they show the page the way a person with deuteranopia sees it.*
 
 ---
 
@@ -17,6 +21,8 @@ ChromaFix is a Chrome extension that finds information carried by colour alone o
 - Existing tools either **simulate** CVD (useful for designers, no help to the user) or apply **one global colour filter**. A global filter doesn't know *which* colours must stay different, so it often fixes one pair and merges another.
 
 **Who is affected:** people with CVD who need to read charts, status indicators and interfaces at work and in study, without asking someone else what the colours mean.
+
+**Why this is a need, not a nice-to-have.** When a chart or a status chip carries meaning only in colour, a colour-blind reader doesn't get a worse version of the information; they get none of it. That's why WCAG 2.x success criterion 1.4.1 *Use of Color* sits at **Level A**, the minimum conformance level, and why laws such as the European Accessibility Act (in force since June 2025) point to WCAG. Many sites still fail it, and users can't wait for every site to be fixed. The same fix also helps in situations that affect everyone: washed-out projectors, screens in sunlight, greyscale printouts and ageing eyes.
 
 ## 2. The solution and its architecture
 
@@ -36,12 +42,36 @@ flowchart LR
 | Part | Location | Role |
 | --- | --- | --- |
 | Colour-science core | `src/core/` | Pure TypeScript: conversions, simulation, scoring, optimiser. Shared by the extension, tests and benchmark |
-| Content script | `src/extension/content/` | Scans the DOM, groups must-differ sets, injects and reverts overrides |
-| Popup | `src/extension/popup/` | Type and severity, Simulate, Fix, before/after, score card |
-| Service worker | `src/extension/background/` | Seeds the saved vision profile |
+| Content script | `src/extension/content/` | Scans the DOM, groups must-differ sets, injects and reverts overrides, circle-to-fix overlay, tuning, auto-fix on load |
+| Popup | `src/extension/popup/` | Vision profile, presets, Simulate, Fix, before/after, score card, colour locking, theme |
+| Service worker | `src/extension/background/` | Keyboard shortcuts, default profile |
+| Shared | `src/extension/shared/` | Message types, storage (profile, presets, per-site memory), share codes |
 | Benchmark | `benchmark/` | Runs the same core on a fixed corpus against two baselines |
 
 Everything runs locally in the browser. No backend, no accounts, no API keys, and no page content leaves the machine.
+
+### Features
+
+| Feature | What it does |
+| --- | --- |
+| **Fix colours** | Finds every group of colours that must stay different and recolours only the ones that clash for *your* vision. Everything else stays as designed. |
+| **Your vision profile** | Protan, deutan, tritan or monochrome, with a severity slider (mild to strong). |
+| **Simulate** | Shows the page as your profile sees it, to check a fix or to show others what you see. |
+| **Show original** | One click flips between the original page and the fixed one. |
+| **Circle to fix** | Draw around anything still confusing (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
+| **Lock a colour** | Click any fixed colour in the score card and pick your own. It is pinned and the optimiser re-solves the other colours around it. |
+| **Tune colours** | Manual hue shift and saturation sliders, for people who prefer to adjust by eye. |
+| **Presets and sharing** | Six built-in presets; save your own; copy a `CHROMAFIX-…` share code and send it to a friend, parent or classmate, who imports it in one paste. |
+| **Remember this site** | Locked and circled colours are stored per site. **Always fix** asks permission for that one site only and fixes it every time it loads. |
+| **Redundant cues** | When colour alone can't separate a group: hatch patterns on fills, dashes on lines, matching legend swatches; colour-only links are underlined. |
+| **Light, dark or system theme** | For the popup. |
+| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle to fix. |
+
+| Circle to fix | Popup (dark theme) |
+| --- | --- |
+| ![Drawing a loop around status chips](docs/assets/circle-to-fix.png) | ![ChromaFix popup in dark theme](docs/assets/popup-dark.png) |
+
+**Privacy.** ChromaFix runs only when you click it or press a shortcut (`activeTab`). Always-fix asks for one site at a time and can be turned off. Settings sync through your browser account; nothing is sent anywhere else.
 
 ## 3. AI / data component
 
@@ -66,10 +96,10 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | CIEDE2000 correctness | 11 reference pairs from Sharma, Wu & Dalal (2005), incl. the hue-wrap and low-chroma edge cases | All match to 4 decimals |
 | Simulation correctness | Machado Table 1 transcribed and checked (rows sum to 1, greys stay grey, exact rows at 0.1 steps, interpolation between) | Pass |
 | Optimiser properties | Fixes red/green; stays within `δ`; never lowers the worst case (all 4 vision types); deterministic; pinned colours never move; contrast floor kept; leaves the CVD-safe Okabe-Ito palette untouched | Pass |
-| Extension end-to-end | Real extension loaded in Chromium via Playwright: analyse → simulate → fix → show original → fix again on a demo page | Pass, 49 ms per page |
+| Extension end-to-end | Real extension loaded in Chromium via Playwright: analyse → simulate → fix → show original; lock a colour; draw a circle with the mouse; tuning; auto-fix on reload; popup themes and presets | Pass, 30–50 ms per fix |
 | Benchmark | 42 must-differ sets (34 from published chart-library and UI-kit palettes, 8 scanned live from the demo pages), 193 colours, 3 CVD types; **no change** vs **global daltonization** vs **ChromaFix** | below |
 
-`npm test` runs 34 unit tests.
+`npm test` runs 42 unit tests, including share-code parsing and per-site memory.
 
 **Benchmark results**, full severity (`npm run bench` → [benchmark/results/summary.md](benchmark/results/summary.md)):
 
@@ -155,7 +185,7 @@ No datasets with personal data, no pretrained models, and no third-party APIs ar
 - Simulation approximates real colour vision; severity varies from person to person.
 - Canvas-rendered charts (and images) are not recoloured: their pixels have no per-series elements to change.
 - Content inside shadow DOM or cross-origin iframes is not scanned yet.
-- Charts that redraw after Fix (live data, hover redraws) need Fix pressed again.
+- Charts that redraw after Fix (live data, hover redraws) need Fix pressed again; always-fix sites re-run once 1.5 s after load to catch late-drawn charts.
 - Grouping which colours "belong together" is heuristic (nearest shared container, plus merging groups that share a palette, such as a chart and its legend).
 - Not clinically validated. Any user feedback reported is a small, directional sample.
 
