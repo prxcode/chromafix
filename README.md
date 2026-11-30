@@ -62,7 +62,7 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | **Fix colours** | Finds every group of colours that must stay different and recolours only the ones that clash for *your* vision. Everything else stays as designed. |
 | **Shapes, icons and labels** | On by default. Charts get dash styles, hatching and **direct labels** at the end of each line; status dots and chips get ✓ ✕ ! icons; form fields whose error or success is shown only by border colour get "✕ Error" / "✓ OK" and a dashed border; colour-only links are underlined. |
 | **Your vision profile** | Protan, deutan, tritan or monochrome, with a severity slider (mild to strong). |
-| **Name colours** | Hover anything to read its colour in plain English ("Crimson · vivid red"); click to sample any pixel, including product photos and heatmaps (`Alt+Shift+N`). |
+| **Name colours** | Hover anything to read its colour in plain English ("Crimson · vivid red"). Photos, video and heatmaps are read from the real pixel under the pointer (a screenshot of the visible tab, taken only while naming is on); click for the system eyedropper (`Alt+Shift+N`). |
 | **Page theme** | Make any site dark or light. Hues are kept, photos and video are left as they are, and it combines with the fix. |
 | **Simulate / Show original** | See the page as your profile sees it; flip between original and fixed. |
 | **Circle to fix** | Draw around anything still confusing, including coloured text, icons and borders (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
@@ -78,7 +78,7 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | --- | --- |
 | **Dev Mode audit** | One toggle in the popup. Checks the page as shipped against WCAG 1.4.1 *Use of Color* (confusable chart and status colours, colour-only form states and links), 1.4.3 text contrast and 1.4.11 graphics contrast, for all three vision types at once. Issues are numbered on the page. |
 | **Verified CSS patch** | Every issue comes with a patch (colours from the optimiser, contrast fixes, underlines). **Preview fix** applies it to the live page and re-measures before you copy it. Copy one fix, the whole patch, or a Markdown report for a ticket. |
-| **AI code patches (optional)** | Bring your own model, with one-click presets for Google Gemini, NVIDIA build (Nemotron), Groq, OpenRouter, a local Ollama model (works offline) or any OpenAI-compatible server. The model writes the patch; ChromaFix applies it to the live page and re-measures. A failing patch is sent back once with the reasons, and is labelled "do not ship" if it still fails. |
+| **AI code patches (optional)** | Bring your own model, with one-click presets for Google Gemini, NVIDIA build (Nemotron), Groq, OpenRouter, a local Ollama model (works offline) or any OpenAI-compatible server. Press **Connect** and ChromaFix asks the provider which models your key can use and picks one (for Gemini, the newest stable Flash). The model writes the patch; ChromaFix applies it to the live page and re-measures. A failing patch is sent back once with the reasons, and is labelled "do not ship" if it still fails. |
 | **CLI for CI** | `npm run audit -- <url>` runs the same audit headless on any URL or PR preview, writes the report and CSS patch, and exits non-zero when issues are found. |
 
 | Charts and forms, as a deutan viewer sees them after Fix | Developer audit |
