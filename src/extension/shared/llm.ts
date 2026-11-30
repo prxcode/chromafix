@@ -27,7 +27,7 @@ export interface AiPreset {
 
 // model ids change often: the help text says where to copy the current one
 export const AI_PRESETS: AiPreset[] = [
-  { id: 'gemini', label: 'Google Gemini (free tier)', provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash', help: 'Free key at aistudio.google.com. Fast and reliable for JSON output.' },
+  { id: 'gemini', label: 'Google Gemini (free tier)', provider: 'gemini', baseUrl: '', model: 'gemini-2.5-flash', help: 'Get a key at aistudio.google.com (it works for every Gemini model). Press Connect and a Flash model is picked for you.' },
   { id: 'nvidia', label: 'NVIDIA build (Nemotron)', provider: 'openai', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'nvidia/llama-3.3-nemotron-super-49b-v1', help: 'Free credits at build.nvidia.com. Open a model there and copy its exact model id if this one has changed.' },
   { id: 'groq', label: 'Groq (free tier)', provider: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', help: 'Free key at console.groq.com. Very fast. Check the model list there if this id has changed.' },
   { id: 'openrouter', label: 'OpenRouter', provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: '', help: 'Key at openrouter.ai. Pick any model id; ids ending in :free cost nothing.' },
@@ -137,4 +137,34 @@ export function parsePatch(text: string): AiPatch {
   const css = text.match(/```css\s*([\s\S]*?)```/)?.[1];
   if (css) return { css: css.trim(), explanation: '' };
   throw new Error('The model did not return a usable CSS patch');
+}
+
+// ask the provider which models this key can use
+export async function listModels(ai: AiSettings): Promise<string[]> {
+  if (ai.provider === 'gemini') {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': ai.key } });
+    if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'Gemini rejected this key' : `Gemini ${res.status}`);
+    const data = await res.json();
+    return (data.models ?? [])
+      .filter((m: { supportedGenerationMethods?: string[] }) => m.supportedGenerationMethods?.includes('generateContent'))
+      .map((m: { name: string }) => m.name.replace(/^models\//, ''))
+      .filter((id: string) => id.startsWith('gemini') && !/embedding|tts|image|audio|live/.test(id));
+  }
+  const res = await fetch(`${ai.baseUrl.replace(/\/$/, '')}/models`, { headers: ai.key ? { authorization: `Bearer ${ai.key}` } : {} });
+  if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'The server rejected this key' : `Model server ${res.status}`);
+  const data = await res.json();
+  return (data.data ?? data.models ?? []).map((m: { id?: string; name?: string }) => m.id ?? m.name ?? '').filter(Boolean);
+}
+
+// keep the chosen model if the key can use it, else the newest stable gemini flash, else the first one
+export function pickModel(ids: string[], current: string, provider: Provider): string {
+  if (current && ids.includes(current)) return current;
+  if (provider === 'gemini') {
+    const version = (id: string) => Number(id.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0);
+    const flash = ids.filter((id) => /flash/.test(id) && !/lite|thinking/.test(id));
+    const stable = flash.filter((id) => !/preview|exp/.test(id));
+    const pool = stable.length ? stable : flash;
+    if (pool.length) return [...pool].sort((a, b) => version(b) - version(a) || a.length - b.length)[0];
+  }
+  return ids[0] ?? current;
 }

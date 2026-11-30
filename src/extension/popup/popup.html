@@ -142,12 +142,13 @@
       <select id="ai-preset" class="select full"></select>
       <label class="label" for="ai-base">Server URL</label>
       <input id="ai-base" class="input full" type="text">
-      <label class="label" for="ai-model">Model</label>
-      <input id="ai-model" class="input full" type="text">
       <label class="label" for="ai-key">API key</label>
       <input id="ai-key" class="input full" type="password" autocomplete="off">
+      <label class="label" for="ai-model">Model</label>
+      <input id="ai-model" class="input full" type="text" list="ai-models" placeholder="Picked for you on Connect">
+      <datalist id="ai-models"></datalist>
       <p class="hint" id="ai-help"></p>
-      <button id="ai-save" class="btn small">Save</button>
+      <button id="ai-save" class="btn small">Connect</button>
     </details>
   </main>
 

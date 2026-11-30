@@ -1,5 +1,5 @@
 import type { Audit, Issue, Msg, PageState, PreviewResult } from '../shared/messages';
-import { AI_PRESETS, endpointOrigin, GEMINI_DEFAULT_MODEL, generatePatch, getAi, setAi, type AiPreset, type AiSettings } from '../shared/llm';
+import { AI_PRESETS, endpointOrigin, GEMINI_DEFAULT_MODEL, generatePatch, getAi, listModels, pickModel, setAi, type AiPreset, type AiSettings } from '../shared/llm';
 
 export interface DevContext {
   send: (msg: Msg) => Promise<PageState>;
@@ -61,20 +61,37 @@ export async function initDev(c: DevContext): Promise<void> {
       preset: p.id,
       provider: p.provider,
       baseUrl: $<HTMLInputElement>('ai-base').value.trim(),
-      model: $<HTMLInputElement>('ai-model').value.trim() || (p.provider === 'gemini' ? GEMINI_DEFAULT_MODEL : ''),
+      model: $<HTMLInputElement>('ai-model').value.trim(),
       key: $<HTMLInputElement>('ai-key').value.trim(),
     };
     if (p.provider === 'openai' && !/^https?:\/\//.test(next.baseUrl)) return ctx.note('Add the server URL first');
-    if (!next.model) return ctx.note('Add a model id first');
+    if (p.provider === 'gemini' && !next.key) return ctx.note('Paste your Gemini API key first');
+    const btn = $<HTMLButtonElement>('ai-save');
     try {
       // ask for access to this one endpoint while we still have the click
       const granted = await chrome.permissions.request({ origins: [`${endpointOrigin(next)}/*`] });
       if (!granted) return ctx.note('Permission to reach the model server was not granted');
+      btn.disabled = true;
+      btn.textContent = 'Connecting…';
+      // ask the provider which models this key can use and pick one
+      let models: string[] = [];
+      try {
+        models = await listModels(next);
+      } catch (e) {
+        if (!next.model) throw e;
+      }
+      next.model = pickModel(models, next.model || (p.provider === 'gemini' ? GEMINI_DEFAULT_MODEL : ''), p.provider);
+      if (!next.model) return ctx.note('No models found. Type a model id.');
+      fillModels(models);
+      $<HTMLInputElement>('ai-model').value = next.model;
       ai = next;
       await setAi(ai);
-      ctx.note('Model settings saved in this browser');
+      ctx.note(models.length ? `Connected · ${models.length} models available · using ${next.model}` : `Saved · using ${next.model} (could not list models)`);
     } catch (e) {
       ctx.showError(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Connect';
     }
   });
 }
@@ -84,6 +101,11 @@ function setDev(on: boolean): void {
   $('user-mode').hidden = on;
   $('dev-mode').hidden = !on;
   document.querySelector<HTMLElement>('.site')!.hidden = on;
+}
+
+// suggestions for the model box; the user can still type any id
+function fillModels(ids: string[]): void {
+  $('ai-models').innerHTML = ids.map((id) => `<option value="${esc(id)}"></option>`).join('');
 }
 
 function presetOf(id: string): AiPreset {
