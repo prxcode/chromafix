@@ -1,0 +1,33 @@
+# Private team notes and briefing material (never committed)
+ai-context/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.zip
+*.crx
+*.pem
+
+# Benchmark scratch output (summary tables in benchmark/results/ ARE committed)
+benchmark/results/raw/
+playwright-report/
+test-results/
+coverage/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
