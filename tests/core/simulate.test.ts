@@ -69,3 +69,12 @@ describe('scoreSet', () => {
     expect(all).toBeLessThanOrEqual(deu);
   });
 });
+
+describe('daltonize baseline', () => {
+  it('leaves greys unchanged and moves saturated colours', async () => {
+    const { daltonize } = await import('../../src/core/simulate');
+    for (const c of daltonize([128, 128, 128], 'deutan', 1)) expect(c).toBeCloseTo(128, 0);
+    const red = daltonize([244, 67, 54], 'deutan', 1);
+    expect(red.map(Math.round)).not.toEqual([244, 67, 54]);
+  });
+});

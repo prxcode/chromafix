@@ -32,3 +32,5 @@ export function simulate(rgb: RGB, mode: SimMode, severity: number): RGB {
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
+
+export { daltonize } from './daltonize';
