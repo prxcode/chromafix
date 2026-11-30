@@ -67,3 +67,13 @@ describe('optimiseSet', () => {
     r.colours.forEach((c, i) => expect(contrastRatio(c, white)).toBeGreaterThanOrEqual(against[i][0].min - 1e-6));
   });
 });
+
+describe('locked colours', () => {
+  it('keeps a user-locked colour and re-solves the others around it', () => {
+    // user locks green to a blue; red must still differ from it
+    const set = hex(['#0072b2', '#f44336', '#ff9800']);
+    const r = optimiseSet({ colours: set, pinned: [true, false, false] }, DEUTAN);
+    expect(r.colours[0]).toEqual(set[0]);
+    expect(r.pairsAfter).toBe(0);
+  });
+});

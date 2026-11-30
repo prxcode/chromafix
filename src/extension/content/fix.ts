@@ -1,5 +1,5 @@
 import type { RGB, Vision } from '../../core/types';
-import { rgbToHex } from '../../core/color/convert';
+import { hexToRgb, rgbToHex } from '../../core/color/convert';
 import { optimiseSet } from '../../core/optimise';
 import { scoreSet } from '../../core/score';
 import type { SetReport } from '../shared/messages';
@@ -12,15 +12,20 @@ export interface FixOutcome {
 }
 
 // optimise every set, then turn the result into style overrides
-export function planFix(sets: ScannedSet[], vision: Vision): FixOutcome {
+// rules: colours the user locked (original hex -> chosen hex); the optimiser works around them
+export function planFix(sets: ScannedSet[], vision: Vision, rules: Record<string, string> = {}): FixOutcome {
   const overrides: Override[] = [];
   const defs: string[] = [];
   const detail: SetReport[] = [];
   let changed = 0;
 
   for (const s of sets) {
-    const rgbs = s.colours.map((c) => c.rgb);
-    const r = optimiseSet({ colours: rgbs, pinned: s.colours.map((c) => c.pinned), against: s.colours.map((c) => c.against) }, vision);
+    const original = s.colours.map((c) => c.rgb);
+    const locked = s.colours.map((c) => c.hex in rules);
+    const input = s.colours.map((c, i) => (locked[i] ? hexToRgb(rules[c.hex]) : c.rgb));
+    const pinned = s.colours.map((c, i) => c.pinned || locked[i]);
+    const r = optimiseSet({ colours: input, pinned, against: s.colours.map((c) => c.against) }, vision);
+    const before = scoreSet(original, vision);
     const after = r.colours.map(rgbToHex);
     let fallback: string | undefined;
 
@@ -42,9 +47,10 @@ export function planFix(sets: ScannedSet[], vision: Vision): FixOutcome {
       kind: s.kind,
       before: s.colours.map((c) => c.hex),
       after,
-      worstBefore: r.worstBefore,
+      locked,
+      worstBefore: before.worst,
       worstAfter: r.worstAfter,
-      pairsBefore: r.pairsBefore,
+      pairsBefore: before.confusable.length,
       pairsAfter: r.pairsAfter,
       fallback,
     });

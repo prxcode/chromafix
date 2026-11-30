@@ -35,7 +35,7 @@ const MAX_ELEMENTS = 6000;
 const GRAPHIC_CONTRAST = 3;
 const TEXT_CONTRAST = 4.5;
 
-interface Candidate {
+export interface Candidate {
   use: Use;
   rgb: RGB;
   hex: string;
@@ -50,11 +50,11 @@ export function scanPage(root: ParentNode = document): ScannedSet[] {
   return out.filter((s) => s.colours.length >= 2);
 }
 
-function collect(root: ParentNode): Candidate[] {
+export function collect(root: ParentNode, keep: (el: Element) => boolean = () => true): Candidate[] {
   const out: Candidate[] = [];
   const els = Array.from(root.querySelectorAll('*')).slice(0, MAX_ELEMENTS);
   for (const el of els) {
-    if (isOurs(el) || !isVisible(el)) continue;
+    if (isOurs(el) || !isVisible(el) || !keep(el)) continue;
     const cs = getComputedStyle(el);
     if (el.matches(SHAPES)) {
       push(out, el, 'fill', cs.fill);
