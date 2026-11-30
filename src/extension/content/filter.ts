@@ -1,8 +1,14 @@
 import type { SimMode } from '../../core/types';
 import { simMatrix } from '../../core/simulate';
+import { parseCssColor } from '../../core/color/convert';
+import { luminance } from '../../core/color/contrast';
+import type { PageTheme } from '../shared/messages';
 
 const SVG_ID = 'chromafix-sim-svg';
 const FILTER_ID = 'chromafix-sim';
+const THEME_STYLE_ID = 'chromafix-theme';
+// invert brightness but keep hues; media is flipped back so photos look normal
+const FLIP = 'invert(1) hue-rotate(180deg)';
 
 const view = {
   sim: null as SimMode | null,
@@ -10,7 +16,45 @@ const view = {
   hue: 0,
   saturation: 1,
   tuneOn: true,
+  theme: 'original' as PageTheme,
 };
+
+// dark: flip light pages; light: flip dark pages; never flip a page already in the asked theme
+export function setPageTheme(mode: PageTheme): void {
+  view.theme = mode;
+  render();
+}
+
+export function pageIsDark(): boolean {
+  for (const el of [document.body, document.documentElement]) {
+    if (!el) continue;
+    const rgb = parseCssColor(getComputedStyle(el).backgroundColor);
+    if (rgb) return luminance(rgb) < 0.2;
+  }
+  return false;
+}
+
+function flipping(): boolean {
+  if (view.theme === 'original') return false;
+  return view.theme === 'dark' ? !pageIsDark() : pageIsDark();
+}
+
+function mountThemeStyle(on: boolean): void {
+  const existing = document.getElementById(THEME_STYLE_ID);
+  if (!on) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+  const style = document.createElement('style');
+  style.id = THEME_STYLE_ID;
+  style.setAttribute('data-chromafix', '');
+  // pin the canvas colour so the flip covers the whole viewport, then unflip media
+  const bg = pageIsDark() ? '#000' : '#fff';
+  style.textContent = `html { background-color: ${bg} !important; }
+img, video, picture, canvas, iframe, embed, object, svg image, [style*="url("] { filter: ${FLIP} !important; }`;
+  (document.head ?? document.documentElement).appendChild(style);
+}
 
 // page-wide preview of what a cvd viewer sees
 export function setSimulation(mode: SimMode | null, severity: number): void {
@@ -34,6 +78,9 @@ export function setTuningVisible(on: boolean): void {
 function render(): void {
   const root = document.documentElement;
   const parts: string[] = [];
+  const flip = view.tuneOn && flipping();
+  mountThemeStyle(flip);
+  if (flip) parts.push(FLIP);
   if (view.tuneOn && view.hue) parts.push(`hue-rotate(${view.hue}deg)`);
   if (view.tuneOn && view.saturation !== 1) parts.push(`saturate(${view.saturation})`);
   if (view.sim) {
