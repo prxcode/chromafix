@@ -210,25 +210,41 @@ function readColour(el: Element, prop: Prop): RGB | null {
   return parseCssColor(v);
 }
 
-// numbered outlines over each issue on the page
+// numbered outlines over the components behind each issue; shared components get one box with several badges
 export function setHighlights(on: boolean, issues: Issue[]): void {
   document.querySelectorAll(`[${HL_ATTR}]`).forEach((e) => e.remove());
   if (!on) return;
+  const boxes = new Map<Element, string[]>();
   issues.forEach((issue, i) => {
     const t = targets.get(issue.id);
     if (!t) return;
-    const r = t.root.getBoundingClientRect();
+    const parts = new Set(t.els.map(componentOf));
+    for (const p of parts) {
+      if (!boxes.has(p)) boxes.set(p, []);
+      const tags = boxes.get(p)!;
+      const tag = `${i + 1} · ${issue.sc}`;
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  });
+  for (const [el, tags] of boxes) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
     const box = document.createElement('div');
     box.setAttribute(HL_ATTR, '');
     box.setAttribute('data-chromafix', '');
     box.setAttribute('style', `position:absolute;left:${r.left + scrollX - 3}px;top:${r.top + scrollY - 3}px;width:${r.width + 6}px;height:${r.height + 6}px;` +
       'border:2px dashed #d55e00;border-radius:6px;z-index:2147483640;pointer-events:none;box-sizing:border-box');
     const badge = document.createElement('span');
-    badge.textContent = `${i + 1} · ${issue.sc}`;
-    badge.setAttribute('style', 'position:absolute;left:-2px;top:-20px;background:#d55e00;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 6px;border-radius:4px');
+    badge.textContent = tags.join(' | ');
+    badge.setAttribute('style', 'position:absolute;left:-2px;top:-20px;background:#d55e00;color:#fff;font:700 11px system-ui,sans-serif;padding:2px 6px;border-radius:4px;white-space:nowrap');
     box.appendChild(badge);
     document.body.appendChild(box);
-  });
+  }
+}
+
+// the visible component an element belongs to: its chart, table, legend, list or paragraph
+function componentOf(el: Element): Element {
+  return el.closest('svg') ?? el.closest('table, ul, ol, [class*=legend], p, form, li') ?? el.parentElement ?? el;
 }
 
 function setCss(s: ScannedSet, suggested: string[]): string {
