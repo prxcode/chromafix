@@ -9,9 +9,11 @@
   <header>
     <img src="icons/icon48.png" alt="" width="22" height="22">
     <h1>ChromaFix</h1>
+    <button id="dev-toggle" class="pill" aria-pressed="false" title="Developer mode: audit this page">Dev</button>
     <button id="theme" class="icon" title="Theme: system" aria-label="Switch theme"></button>
   </header>
 
+  <div id="user-mode">
   <section>
     <div class="label-row">
       <label class="label" for="preset">My colour vision</label>
@@ -25,6 +27,13 @@
     </div>
     <label class="label" for="severity">Severity <span class="val" id="sev-val"></span></label>
     <input id="severity" type="range" min="0" max="100" step="5">
+    <label class="switch top"><input type="checkbox" id="cues"> Add shapes, icons and labels too</label>
+    <label class="label">Page theme</label>
+    <div class="seg seg3" id="page-theme">
+      <button data-theme="original">Original</button>
+      <button data-theme="dark">Dark</button>
+      <button data-theme="light">Light</button>
+    </div>
   </section>
 
   <section class="row">
@@ -37,7 +46,8 @@
     <button id="fix" class="primary">Fix colours</button>
   </section>
   <section class="row">
-    <button id="circle" class="secondary wide">Circle to fix <kbd>Alt+Shift+C</kbd></button>
+    <button id="circle" class="secondary wide">Circle to fix</button>
+    <button id="namer" class="secondary wide" aria-pressed="false">Name colours</button>
   </section>
 
   <section id="card" hidden>
@@ -76,6 +86,43 @@
       <button id="import" class="secondary small">Import</button>
     </div>
   </details>
+
+  </div>
+
+  <div id="dev-mode" hidden>
+    <section>
+      <p class="hint">Audits this page as shipped for protan, deutan and tritan vision against WCAG 1.4.1, 1.4.3 and 1.4.11, then suggests verified fixes.</p>
+      <div class="row">
+        <button id="audit" class="primary">Run audit</button>
+        <label class="switch"><input type="checkbox" id="highlight" disabled> Highlight issues</label>
+      </div>
+    </section>
+    <section id="audit-card" hidden>
+      <div class="stats" id="audit-counts"></div>
+      <p class="meta" id="audit-meta"></p>
+      <ol id="issues"></ol>
+      <div class="row">
+        <button id="copy-css" class="secondary">Copy CSS patch</button>
+        <button id="copy-md" class="secondary">Copy report</button>
+      </div>
+    </section>
+    <details id="ai-box">
+      <summary>AI code patches (optional)</summary>
+      <p class="hint">Bring your own model. Only the HTML of the component you click is sent, and every patch is checked on this page before you see it. Keys stay in this browser.</p>
+      <label class="label" for="ai-provider">Provider</label>
+      <select id="ai-provider">
+        <option value="openai">OpenAI-compatible (Ollama, LM Studio, OpenRouter…)</option>
+        <option value="gemini">Google Gemini</option>
+      </select>
+      <label class="label" for="ai-base">Server URL</label>
+      <input id="ai-base" type="text" placeholder="http://localhost:11434/v1">
+      <label class="label" for="ai-model">Model</label>
+      <input id="ai-model" type="text">
+      <label class="label" for="ai-key">API key</label>
+      <input id="ai-key" type="password" placeholder="Not needed for local models" autocomplete="off">
+      <div class="row top"><button id="ai-save" class="secondary small">Save</button></div>
+    </details>
+  </div>
 
   <section class="site">
     <label class="switch"><input type="checkbox" id="auto"> Always fix <span id="origin"></span></label>

@@ -5,11 +5,13 @@ import { contrastRatio } from '../../core/color/contrast';
 import { optimiseSet } from '../../core/optimise';
 import { scoreSet } from '../../core/score';
 import type { RGB, Vision } from '../../core/types';
-import { setSimulation, setTuning, setTuningVisible } from './filter';
-import { backgroundOf, collect, scanPage } from './scan';
+import { setPageTheme, setSimulation, setTuning, setTuningVisible } from './filter';
+import { backgroundOf, collect, scanFormTraps, scanPage } from './scan';
 import { planFix } from './fix';
 import { clearPlan, resume, suspend } from './inject';
 import { inRegion, startCircle, toast } from './circle';
+import { isNaming, setNaming } from './namer';
+import { previewCss, runAudit, setHighlights } from './audit';
 
 declare global {
   interface Window {
@@ -17,7 +19,7 @@ declare global {
   }
 }
 
-const state: PageState = { simulating: null, fixed: false, showingOriginal: false, report: null, rules: 0 };
+const state: PageState = { simulating: null, fixed: false, showingOriginal: false, report: null, rules: 0, naming: false, audit: null, preview: null };
 const origin = location.origin;
 
 const NAMES: Record<string, string> = { protan: 'protan', deutan: 'deutan', tritan: 'tritan', achroma: 'monochrome' };
@@ -43,19 +45,21 @@ function analyse(profile: Profile): Report {
       pairsAfter: sc.confusable.length,
     };
   });
-  return summarise(detail, 0, performance.now() - t0);
+  return summarise(detail, 0, 0, performance.now() - t0);
 }
 
-export function summarise(detail: SetReport[], changed: number, ms: number): Report {
+export function summarise(detail: SetReport[], changed: number, cues: number, ms: number): Report {
   const min = (xs: number[]) => (xs.length ? Math.min(...xs) : 0);
+  const sets = detail.filter((d) => d.kind !== 'form');
   return {
     sets: detail.length,
     colours: detail.reduce((n, d) => n + d.before.length, 0),
     pairsBefore: detail.reduce((n, d) => n + d.pairsBefore, 0),
     pairsAfter: detail.reduce((n, d) => n + d.pairsAfter, 0),
-    worstBefore: min(detail.map((d) => d.worstBefore)),
-    worstAfter: min(detail.map((d) => d.worstAfter)),
+    worstBefore: min(sets.map((d) => d.worstBefore)),
+    worstAfter: min(sets.map((d) => d.worstAfter)),
     changed,
+    cues,
     ms: Math.round(ms),
     detail,
   };
@@ -66,8 +70,12 @@ async function runFix(profile: Profile): Promise<void> {
   clearPlan();
   const site = await getSite(origin);
   const t0 = performance.now();
-  const { detail, changed } = planFix(scanPage(), visionOf(profile), site.rules);
-  state.report = summarise(detail, changed, performance.now() - t0);
+  const { detail, changed, cues } = planFix(scanPage(), visionOf(profile), {
+    rules: site.rules,
+    cues: profile.cues,
+    formTraps: profile.cues ? scanFormTraps() : [],
+  });
+  state.report = summarise(detail, changed, cues, performance.now() - t0);
   state.rules = Object.keys(site.rules).length;
   state.fixed = true;
   state.showingOriginal = false;
@@ -126,6 +134,9 @@ async function handle(msg: Msg): Promise<PageState> {
     case 'TUNE':
       setTuning(msg.hue, msg.saturation);
       break;
+    case 'PAGE_THEME':
+      setPageTheme(msg.mode);
+      break;
     case 'ANALYSE':
       clearPlan();
       state.fixed = false;
@@ -160,13 +171,38 @@ async function handle(msg: Msg): Promise<PageState> {
     case 'START_CIRCLE':
       startCircle((poly) => void circleFix(poly, msg.profile));
       break;
+    case 'NAME_MODE':
+      setNaming(msg.on);
+      break;
+    case 'AUDIT':
+      // audit the page as shipped, not our fixed version
+      clearPlan();
+      state.fixed = false;
+      state.report = null;
+      setHighlights(false, []);
+      state.audit = runAudit();
+      state.preview = null;
+      break;
+    case 'HIGHLIGHT':
+      setHighlights(msg.on, state.audit?.issues ?? []);
+      break;
+    case 'PREVIEW_CSS':
+      state.preview = previewCss(msg.css, msg.issueId);
+      break;
     case 'RESET':
+      setNaming(false);
+      setHighlights(false, []);
+      previewCss(null, '');
+      state.audit = null;
+      state.preview = null;
       clearPlan();
       setSimulation(null, 0);
       setTuning(0, 1);
+      setPageTheme('original');
       Object.assign(state, { simulating: null, fixed: false, showingOriginal: false, report: null });
       break;
     case 'GET_STATE':
+      state.naming = isNaming();
       state.rules = Object.keys((await getSite(origin)).rules).length;
       break;
   }
@@ -179,6 +215,7 @@ async function autoFix(): Promise<void> {
   if (!site.auto) return;
   const profile = await getProfile();
   setTuning(profile.hue, profile.saturation);
+  setPageTheme(profile.pageTheme);
   await runFix(profile);
   setTimeout(() => void runFix(profile), 1500);
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodePreset, encodePreset } from '../../src/extension/shared/storage';
 import type { Preset } from '../../src/extension/shared/messages';
 
-const P: Preset = { name: 'Dad’s laptop – mild deutan', type: 'deutan', severity: 0.55, hue: -20, saturation: 1.3 };
+const P: Preset = { name: 'Dad’s laptop – mild deutan', type: 'deutan', severity: 0.55, hue: -20, saturation: 1.3, cues: false, pageTheme: 'dark' };
 
 describe('preset share codes', () => {
   it('round-trips a preset, including unicode names', () => {
@@ -24,7 +24,7 @@ describe('preset share codes', () => {
   it('clamps out-of-range values from hand-edited codes', () => {
     const json = JSON.stringify({ v: 1, n: 'x', t: 'protan', s: 9, h: 999, a: -3 });
     const code = 'CHROMAFIX-' + btoa(json).replace(/=+$/, '');
-    expect(decodePreset(code)).toEqual({ name: 'x', type: 'protan', severity: 1, hue: 180, saturation: 0 });
+    expect(decodePreset(code)).toEqual({ name: 'x', type: 'protan', severity: 1, hue: 180, saturation: 0, cues: true, pageTheme: 'original' });
   });
 
   it('rejects unknown vision types', () => {

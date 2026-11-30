@@ -55,7 +55,7 @@ export async function setSite(origin: string, data: SiteData): Promise<void> {
 const PREFIX = 'CHROMAFIX-';
 
 export function encodePreset(p: Preset): string {
-  const json = JSON.stringify({ v: 1, n: p.name, t: p.type, s: p.severity, h: p.hue, a: p.saturation });
+  const json = JSON.stringify({ v: 1, n: p.name, t: p.type, s: p.severity, h: p.hue, a: p.saturation, c: p.cues, p: p.pageTheme });
   return PREFIX + btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
@@ -74,5 +74,7 @@ export function decodePreset(code: string): Preset {
     severity: num(d.s, 0, 1, 1),
     hue: num(d.h, -180, 180, 0),
     saturation: num(d.a, 0, 2, 1),
+    cues: d.c !== false,
+    pageTheme: d.p === 'dark' || d.p === 'light' ? d.p : 'original',
   };
 }

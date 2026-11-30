@@ -1,10 +1,11 @@
 import type { SimMode } from '../../core/types';
-import { BUILT_IN_PRESETS, DEFAULT_PROFILE, type Msg, type PageState, type Preset, type Profile, type Report } from '../shared/messages';
+import { BUILT_IN_PRESETS, DEFAULT_PROFILE, type Msg, type PageTheme, type PageState, type Preset, type Profile, type Report } from '../shared/messages';
 import {
   decodePreset, encodePreset, getPresets, getProfile, getSite, getTheme,
   setPresets, setProfile, setSite, setTheme, type Theme,
 } from '../shared/storage';
 import { disableAuto, enableAuto } from '../shared/auto';
+import { initDev } from './dev';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -49,6 +50,7 @@ async function run(fn: () => Promise<PageState>): Promise<void> {
 // re-run whatever is active so the page tracks the profile
 async function refresh(): Promise<PageState> {
   await send({ kind: 'TUNE', hue: profile.hue, saturation: profile.saturation });
+  await send({ kind: 'PAGE_THEME', mode: profile.pageTheme });
   let s = await send({ kind: 'GET_STATE' });
   if (s.simulating) s = await send({ kind: 'SIMULATE', mode: profile.type, severity: profile.severity });
   if (s.fixed) s = await send({ kind: 'FIX', profile });
@@ -65,6 +67,8 @@ function renderProfile(): void {
   $('hue-val').textContent = `${profile.hue > 0 ? '+' : ''}${profile.hue}°`;
   $<HTMLInputElement>('sat').value = String(Math.round(profile.saturation * 100));
   $('sat-val').textContent = `${Math.round(profile.saturation * 100)}%`;
+  $<HTMLInputElement>('cues').checked = profile.cues;
+  document.querySelectorAll<HTMLButtonElement>('#page-theme button').forEach((b) => b.classList.toggle('on', b.dataset.theme === profile.pageTheme));
   renderPresetSelect();
 }
 
@@ -125,6 +129,8 @@ function renderState(): void {
   const clear = $('clear-rules');
   clear.hidden = !s.rules;
   clear.textContent = `Clear ${s.rules} locked colour${s.rules === 1 ? '' : 's'}`;
+  $('namer').setAttribute('aria-pressed', String(s.naming));
+  $('namer').textContent = s.naming ? 'Stop naming' : 'Name colours';
   $('card').hidden = !s.report;
   if (s.report) renderReport(s.report, s.fixed);
 }
@@ -133,7 +139,8 @@ function renderReport(r: Report, fixed: boolean): void {
   $('pairs').innerHTML = beforeAfter(String(r.pairsBefore), String(r.pairsAfter), fixed);
   $('worst').innerHTML = beforeAfter(fmt(r.worstBefore), fmt(r.worstAfter), fixed);
   $('changed').textContent = fixed ? `${r.changed}/${r.colours}` : '0';
-  $('meta').textContent = `${r.sets} colour group${r.sets === 1 ? '' : 's'} found · ${r.ms} ms`;
+  const cues = fixed && r.cues ? ` · ${r.cues} cues added` : '';
+  $('meta').textContent = `${r.sets} group${r.sets === 1 ? '' : 's'} found${cues} · ${r.ms} ms`;
   $('lock-hint').hidden = !fixed || !r.sets;
   // show broken groups first
   const rows = [...r.detail].sort((a, b) => b.pairsBefore - a.pairsBefore);
@@ -193,7 +200,7 @@ function bind(): void {
   $<HTMLSelectElement>('preset').addEventListener('change', (e) => {
     const v = (e.target as HTMLSelectElement).value;
     const p = v.startsWith('b') ? BUILT_IN_PRESETS[+v.slice(1)] : v.startsWith('u') ? saved[+v.slice(1)] : null;
-    if (p) applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation });
+    if (p) applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation, cues: p.cues, pageTheme: p.pageTheme });
   });
 
   const slider = $<HTMLInputElement>('severity');
@@ -226,6 +233,7 @@ function bind(): void {
   $('fix').addEventListener('click', () =>
     run(async () => {
       await send({ kind: 'TUNE', hue: profile.hue, saturation: profile.saturation });
+      await send({ kind: 'PAGE_THEME', mode: profile.pageTheme });
       return send({ kind: 'FIX', profile });
     }),
   );
@@ -234,6 +242,22 @@ function bind(): void {
     try {
       await send({ kind: 'START_CIRCLE', profile });
       window.close();
+    } catch (e) {
+      showError(e);
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('#page-theme button').forEach((b) =>
+    b.addEventListener('click', () => applyProfile({ ...profile, pageTheme: b.dataset.theme as PageTheme })),
+  );
+  $<HTMLInputElement>('cues').addEventListener('change', (e) => applyProfile({ ...profile, cues: (e.target as HTMLInputElement).checked }));
+  // naming mode works on the page, so hand over and close
+  $('namer').addEventListener('click', async () => {
+    try {
+      const on = $('namer').getAttribute('aria-pressed') !== 'true';
+      await send({ kind: 'NAME_MODE', on });
+      if (on) window.close();
+      else run(() => send({ kind: 'GET_STATE' }));
     } catch (e) {
       showError(e);
     }
@@ -299,7 +323,7 @@ function bind(): void {
       const p = decodePreset($<HTMLInputElement>('import-code').value);
       await savePreset(p);
       $<HTMLInputElement>('import-code').value = '';
-      await applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation });
+      await applyProfile({ type: p.type, severity: p.severity, hue: p.hue, saturation: p.saturation, cues: p.cues, pageTheme: p.pageTheme });
       note(`Imported "${p.name}"`);
     } catch (e) {
       note(e instanceof Error ? e.message : 'Invalid code');
@@ -313,6 +337,7 @@ async function init(): Promise<void> {
   renderProfile();
   bind();
   await run(connect);
+  await initDev({ send, note, showError });
   const web = /^https?:/.test(origin);
   $('origin').textContent = web ? new URL(origin).host : '';
   $<HTMLInputElement>('auto').disabled = !web;

@@ -92,3 +92,21 @@ details[open] summary { margin-bottom: 6px; }
 .site { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #origin { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 .error { color: var(--bad); }
+.switch.top { margin-top: 10px; }
+.row.top { margin-top: 8px; }
+button.pill { background: var(--panel); border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 4px 10px; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+button.pill[aria-pressed="true"], button.secondary[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+#dev-mode input[type=text], #dev-mode input[type=password], #dev-mode select { width: 100%; max-width: none; }
+#audit-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--panel); }
+#audit-counts { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+#issues { margin: 6px 0 10px; padding-left: 18px; max-height: 300px; overflow: auto; }
+#issues li { padding: 6px 0; border-top: 1px solid var(--line); }
+#issues .t { font-weight: 600; }
+#issues .sc { font: 600 10px ui-monospace, monospace; color: var(--accent); margin-left: 4px; }
+#issues .d { color: var(--muted); font-size: 11px; margin: 2px 0 4px; }
+#issues .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+#issues pre { white-space: pre-wrap; word-break: break-word; font: 11px/1.4 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin: 6px 0 0; max-height: 160px; overflow: auto; }
+.verdict { font-size: 11px; font-weight: 700; margin-top: 4px; }
+.verdict.pass { color: var(--good); }
+.verdict.fail { color: var(--bad); }
+.seg.seg3 { grid-template-columns: repeat(3, 1fr); }

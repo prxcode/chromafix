@@ -24,11 +24,15 @@ chrome.commands.onCommand.addListener(async (command) => {
   const profile = await getProfile();
   if (command === 'circle-to-fix') {
     await send(tab.id, { kind: 'START_CIRCLE', profile });
+  } else if (command === 'name-colours') {
+    const state = await send(tab.id, { kind: 'GET_STATE' });
+    await send(tab.id, { kind: 'NAME_MODE', on: !state?.naming });
   } else if (command === 'toggle-fix') {
     const state = await send(tab.id, { kind: 'GET_STATE' });
     if (state?.fixed) await send(tab.id, { kind: 'RESET' });
     else {
       await send(tab.id, { kind: 'TUNE', hue: profile.hue, saturation: profile.saturation });
+      await send(tab.id, { kind: 'PAGE_THEME', mode: profile.pageTheme });
       await send(tab.id, { kind: 'FIX', profile });
     }
   }
