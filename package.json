@@ -9,7 +9,7 @@
     "watch": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "bench": "tsx benchmark/run.ts"
+    "bench": "node scripts/build.mjs && tsx benchmark/run.ts"
   },
   "license": "MIT",
   "devDependencies": {

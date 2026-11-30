@@ -1,0 +1,187 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { hexToRgb, rgbToLab } from '../src/core/color/convert';
+import { contrastRatio } from '../src/core/color/contrast';
+import { deltaE2000 } from '../src/core/color/deltaE';
+import { optimiseSet, type Constraint } from '../src/core/optimise';
+import { DEFAULT_THRESHOLD, scoreSet } from '../src/core/score';
+import { daltonize } from '../src/core/simulate';
+import type { CvdType, RGB } from '../src/core/types';
+
+interface BenchSet {
+  id: string;
+  source: 'palette' | 'page';
+  kind: string;
+  colours: RGB[];
+  pinned: boolean[];
+  against: Constraint[][];
+}
+
+interface Row {
+  set: string;
+  source: string;
+  kind: string;
+  type: CvdType;
+  method: Method;
+  n: number;
+  pairs: number;
+  worst: number;
+  unchanged: number;
+  meanShift: number;
+  ms: number;
+}
+
+type Method = 'none' | 'daltonize' | 'chromafix';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const TYPES: CvdType[] = ['protan', 'deutan', 'tritan'];
+const SEVERITY = 1;
+const METHODS: Method[] = ['none', 'daltonize', 'chromafix'];
+const OUT = resolve(ROOT, 'benchmark/results');
+
+function loadPalettes(): BenchSet[] {
+  const dir = resolve(ROOT, 'benchmark/corpus/palettes');
+  const sets: BenchSet[] = [];
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    const data = JSON.parse(readFileSync(resolve(dir, f), 'utf8'));
+    for (const s of data.sets) {
+      const colours = s.colours.map(hexToRgb) as RGB[];
+      const bg = hexToRgb(s.background ?? '#ffffff');
+      const isLink = s.kind === 'link';
+      // links: body text is fixed, only the link colour may move
+      const pinned = colours.map((_, i) => isLink && i === 0);
+      const floor = isLink ? 4.5 : 3;
+      const against = colours.map((c) => [{ rgb: bg, min: Math.min(floor, contrastRatio(c, bg)) }]);
+      sets.push({ id: s.id, source: 'palette', kind: s.kind, colours, pinned, against });
+    }
+  }
+  return sets;
+}
+
+// scan the demo pages with the same code the extension runs
+async function loadPages(): Promise<BenchSet[]> {
+  const bundle = resolve(ROOT, 'dist/headless.js');
+  if (!existsSync(bundle)) throw new Error('dist/headless.js missing, run npm run build first');
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const sets: BenchSet[] = [];
+  const dirs = ['demo/pages', 'benchmark/corpus/pages'];
+  for (const d of dirs) {
+    const dir = resolve(ROOT, d);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.html'))) {
+      await page.goto(pathToFileURL(resolve(dir, f)).href);
+      await page.addScriptTag({ path: bundle });
+      const scanned = (await page.evaluate(() => window.chromafixHeadless!.scan())) as {
+        id: string;
+        kind: string;
+        colours: { rgb: RGB; pinned: boolean; against: Constraint[] }[];
+      }[];
+      for (const s of scanned) {
+        sets.push({
+          id: `${f.replace('.html', '')}/${s.id}`,
+          source: 'page',
+          kind: s.kind,
+          colours: s.colours.map((c) => c.rgb),
+          pinned: s.colours.map((c) => c.pinned),
+          against: s.colours.map((c) => c.against),
+        });
+      }
+    }
+  }
+  await browser.close();
+  return sets;
+}
+
+function run(set: BenchSet, type: CvdType, method: Method): Row {
+  const vision = { types: [type], severity: SEVERITY };
+  const t0 = performance.now();
+  let out: RGB[];
+  if (method === 'none') out = set.colours;
+  else if (method === 'daltonize') out = set.colours.map((c) => daltonize(c, type, SEVERITY));
+  else out = optimiseSet({ colours: set.colours, pinned: set.pinned, against: set.against }, vision).colours;
+  const ms = performance.now() - t0;
+
+  const score = scoreSet(out, vision, DEFAULT_THRESHOLD);
+  const shifts = out.map((c, i) => deltaE2000(rgbToLab(set.colours[i]), rgbToLab(c)));
+  const moved = shifts.filter((s) => s >= 1);
+  return {
+    set: set.id,
+    source: set.source,
+    kind: set.kind,
+    type,
+    method,
+    n: set.colours.length,
+    pairs: score.confusable.length,
+    worst: score.worst,
+    unchanged: shifts.length - moved.length,
+    meanShift: moved.length ? moved.reduce((a, b) => a + b, 0) / moved.length : 0,
+    ms,
+  };
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const f1 = (n: number) => n.toFixed(1);
+const pct = (a: number, b: number) => `${Math.round((100 * a) / b)}%`;
+
+function summarise(rows: Row[], sets: BenchSet[]): string {
+  const totalColours = sets.reduce((n, s) => n + s.colours.length, 0);
+  const lines: string[] = [];
+  lines.push('# Benchmark results', '');
+  lines.push(`Generated by \`npm run bench\`. Corpus: **${sets.length} must-differ sets** (${sets.filter((s) => s.source === 'palette').length} from published palettes, ${sets.filter((s) => s.source === 'page').length} scanned from demo pages), ${totalColours} colours.`);
+  lines.push(`Severity ${SEVERITY}, confusable threshold ΔE00 < ${DEFAULT_THRESHOLD}. A colour counts as unchanged if it moved less than ΔE00 1.`, '');
+
+  for (const type of TYPES) {
+    lines.push(`## ${type}`, '');
+    lines.push('| Method | Confusable pairs | Sets still failing | Median worst-case ΔE00 | Colours unchanged | Mean shift of changed colours | ms / set |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- |');
+    for (const method of METHODS) {
+      const r = rows.filter((x) => x.type === type && x.method === method);
+      const pairs = r.reduce((n, x) => n + x.pairs, 0);
+      const failing = r.filter((x) => x.pairs > 0).length;
+      const unchanged = r.reduce((n, x) => n + x.unchanged, 0);
+      const changedRows = r.filter((x) => x.meanShift > 0);
+      const shift = changedRows.length ? changedRows.reduce((n, x) => n + x.meanShift, 0) / changedRows.length : 0;
+      const ms = r.reduce((n, x) => n + x.ms, 0) / r.length;
+      const name = method === 'chromafix' ? '**ChromaFix**' : method === 'daltonize' ? 'Global daltonization' : 'No change';
+      lines.push(`| ${name} | ${pairs} | ${failing} / ${r.length} | ${f1(median(r.map((x) => x.worst)))} | ${pct(unchanged, totalColours)} | ${f1(shift)} | ${method === 'none' ? '–' : ms.toFixed(1)} |`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Sets that ChromaFix could not fully fix by colour alone', '');
+  const stuck = rows.filter((x) => x.method === 'chromafix' && x.pairs > 0);
+  if (!stuck.length) lines.push('None.');
+  else {
+    lines.push('These get redundant cues (patterns, dashes, underlines) in the extension.', '');
+    lines.push('| Set | Type | Colours | Pairs left |', '| --- | --- | --- | --- |');
+    for (const s of stuck) lines.push(`| ${s.set} | ${s.type} | ${s.n} | ${s.pairs} |`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+async function main(): Promise<void> {
+  const sets = [...loadPalettes(), ...(await loadPages())];
+  const rows: Row[] = [];
+  for (const set of sets) for (const type of TYPES) for (const method of METHODS) rows.push(run(set, type, method));
+
+  mkdirSync(OUT, { recursive: true });
+  const header = 'set,source,kind,type,method,n,pairs,worst,unchanged,mean_shift,ms';
+  const csv = rows.map((r) => [r.set, r.source, r.kind, r.type, r.method, r.n, r.pairs, f1(r.worst), r.unchanged, f1(r.meanShift), r.ms.toFixed(2)].join(','));
+  writeFileSync(resolve(OUT, 'results.csv'), [header, ...csv].join('\n') + '\n');
+  const md = summarise(rows, sets);
+  writeFileSync(resolve(OUT, 'summary.md'), md);
+  console.log(md);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
