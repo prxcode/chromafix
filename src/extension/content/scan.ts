@@ -1,6 +1,7 @@
 import type { RGB, SetKind } from '../../core/types';
 import { chroma, parseCssColor, rgbToHex } from '../../core/color/convert';
 import { contrastRatio } from '../../core/color/contrast';
+import { statusOf, type Status } from '../../core/color/semantic';
 
 export type Prop = 'fill' | 'stroke' | 'background-color' | 'color';
 
@@ -100,14 +101,16 @@ function groupByComponent(cands: Candidate[]): Map<Element, Candidate[]> {
 
 // a legend next to its chart shares the palette, so they must be fixed together
 function mergeSharedPalettes(groups: Map<Element, Candidate[]>): { owner: Element; cands: Candidate[] }[] {
-  const list = Array.from(groups, ([owner, cands]) => ({ owner, cands, hexes: new Set(cands.map((c) => c.hex)) }));
+  const list = Array.from(groups, ([owner, cands]) => ({ owner, cands, hexes: new Set(cands.map((c) => c.hex)), kind: groupKind(owner, cands) }));
   const parent = list.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       let shared = 0;
       for (const h of list[i].hexes) if (list[j].hexes.has(h)) shared++;
-      if (shared >= 2) parent[find(i)] = find(j);
+      // a chart merges with its legend, status dots merge with status dots, never across
+      const compatible = list[i].kind === list[j].kind || (list[i].kind !== 'status' && list[j].kind !== 'status');
+      if (shared >= 2 && compatible) parent[find(i)] = find(j);
     }
   }
   const merged = new Map<number, { owner: Element; cands: Candidate[] }>();
@@ -117,6 +120,11 @@ function mergeSharedPalettes(groups: Map<Element, Candidate[]>): { owner: Elemen
     merged.get(r)!.cands.push(...g.cands);
   });
   return Array.from(merged.values());
+}
+
+function groupKind(owner: Element, cands: Candidate[]): 'chart' | 'legend' | 'status' {
+  if (cands.some((c) => c.use.el instanceof SVGElement)) return 'chart';
+  return owner.closest('[class*=legend]') ? 'legend' : 'status';
 }
 
 function toSet(id: string, g: { owner: Element; cands: Candidate[] }): ScannedSet {
@@ -183,10 +191,43 @@ export function backgroundOf(el: Element | null): RGB {
 }
 
 function isOurs(el: Element): boolean {
-  return !!el.closest('#chromafix-sim-svg, #chromafix-overlay');
+  return !!el.closest('#chromafix-sim-svg, #chromafix-overlay, [data-chromafix]');
 }
 
 function isVisible(el: Element): boolean {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
+}
+
+export interface FormTrap {
+  el: Element;
+  rgb: RGB;
+  status: Status;
+}
+
+// form fields whose state (error/ok/warning) is shown only by border colour
+export function scanFormTraps(root: ParentNode = document): FormTrap[] {
+  const out: FormTrap[] = [];
+  for (const el of Array.from(root.querySelectorAll('input, select, textarea'))) {
+    if (isOurs(el) || !isVisible(el)) continue;
+    const cs = getComputedStyle(el);
+    if (parseFloat(cs.borderTopWidth) <= 0) continue;
+    const rgb = parseCssColor(cs.borderTopColor);
+    if (!rgb || chroma(rgb) < MIN_CHROMA) continue;
+    const status = statusOf(rgb);
+    // blue is usually just a focus ring, not a state
+    if (!status || status === 'info') continue;
+    if (hasMessageAfter(el)) continue;
+    out.push({ el, rgb, status });
+  }
+  return out;
+}
+
+// a visible text message next to the field means colour is not the only cue
+function hasMessageAfter(el: Element): boolean {
+  for (let s = el.nextElementSibling; s; s = s.nextElementSibling) {
+    if (isOurs(s)) continue;
+    if (s.textContent?.trim() && isVisible(s)) return true;
+  }
+  return false;
 }
