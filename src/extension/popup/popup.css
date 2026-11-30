@@ -1,0 +1,42 @@
+:root {
+  --bg: #ffffff;
+  --fg: #16181d;
+  --muted: #5f6673;
+  --line: #e3e6ea;
+  --accent: #0072b2;
+  --good: #009e73;
+  --bad: #d55e00;
+}
+* { box-sizing: border-box; }
+body { width: 340px; margin: 0; padding: 14px; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+h1 { font-size: 16px; margin: 0; }
+section { margin-bottom: 12px; }
+.label { display: block; font-weight: 600; margin: 8px 0 6px; }
+#sev-val { color: var(--muted); font-weight: 400; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 7px 0; cursor: pointer; font: inherit; color: var(--fg); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.row { display: flex; gap: 8px; align-items: center; }
+.switch { display: flex; align-items: center; gap: 6px; flex: 1; cursor: pointer; }
+.switch input { accent-color: var(--accent); }
+button.primary, button.secondary { flex: 1; padding: 9px 0; border-radius: 8px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+button.secondary { background: #fff; color: var(--fg); border: 1px solid var(--line); }
+button:disabled { opacity: 0.5; cursor: default; }
+#card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.num { display: block; font-size: 18px; font-weight: 700; }
+.num .to { color: var(--good); }
+.num .from { color: var(--bad); }
+.cap { color: var(--muted); font-size: 11px; }
+.meta { color: var(--muted); font-size: 11px; margin: 8px 0 4px; text-align: center; }
+.set { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
+.set .kind { width: 58px; color: var(--muted); font-size: 11px; }
+.sw { display: flex; gap: 2px; }
+.sw span { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.1); }
+.arrow { color: var(--muted); }
+.set .score { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.error { color: var(--bad); }

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ChromaFix</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="" width="22" height="22">
+    <h1>ChromaFix</h1>
+  </header>
+
+  <section>
+    <label class="label">My colour vision</label>
+    <div class="seg" id="types">
+      <button data-type="protan">Protan</button>
+      <button data-type="deutan">Deutan</button>
+      <button data-type="tritan">Tritan</button>
+      <button data-type="achroma">Mono</button>
+    </div>
+    <label class="label" for="severity">Severity <span id="sev-val"></span></label>
+    <input id="severity" type="range" min="0" max="100" step="5">
+  </section>
+
+  <section class="row">
+    <label class="switch"><input type="checkbox" id="simulate"> Simulate</label>
+    <label class="switch"><input type="checkbox" id="original" disabled> Show original</label>
+  </section>
+
+  <section class="row">
+    <button id="analyse" class="secondary">Analyse</button>
+    <button id="fix" class="primary">Fix colours</button>
+  </section>
+
+  <section id="card" hidden>
+    <div class="stats">
+      <div><span class="num" id="pairs"></span><span class="cap">confusable pairs</span></div>
+      <div><span class="num" id="worst"></span><span class="cap">worst-case ΔE00</span></div>
+      <div><span class="num" id="changed"></span><span class="cap">colours changed</span></div>
+    </div>
+    <p class="meta" id="meta"></p>
+    <div id="detail"></div>
+  </section>
+
+  <p class="error" id="error" hidden></p>
+  <script src="popup.js"></script>
+</body>
+</html>
