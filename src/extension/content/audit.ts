@@ -206,7 +206,7 @@ export function previewCss(css: string | null, issueId: string): PreviewResult |
 
 function readColour(el: Element, prop: Prop): RGB | null {
   const cs = getComputedStyle(el);
-  const v = prop === 'fill' ? cs.fill : prop === 'stroke' ? cs.stroke : prop === 'color' ? cs.color : cs.backgroundColor;
+  const v = prop === 'fill' ? cs.fill : prop === 'stroke' ? cs.stroke : prop === 'color' ? cs.color : prop === 'border-color' ? cs.borderTopColor : cs.backgroundColor;
   return parseCssColor(v);
 }
 

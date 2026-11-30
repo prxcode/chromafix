@@ -6,7 +6,7 @@ import { STATUS_LABEL } from '../../core/color/semantic';
 import type { SetReport } from '../shared/messages';
 import { applyPlan, patternCue, type Addition, type Override } from './inject';
 import { chartCues, formCues, statusCues, type CueResult } from './cues';
-import type { FormTrap, ScannedSet } from './scan';
+import { collect, type FormTrap, type ScannedSet } from './scan';
 
 export interface FixOutcome {
   detail: SetReport[];
@@ -93,6 +93,17 @@ export function planFix(sets: ScannedSet[], vision: Vision, opts: FixOptions = {
         pairsAfter: 0,
         fallback: `${STATUS_LABEL[t.status].toLowerCase()} icon`,
       });
+    }
+  }
+
+  // rules for colours the set scan did not cover (circled text, icons, borders)
+  const covered = new Set(sets.flatMap((s) => s.colours.map((c) => c.hex)));
+  const loose = Object.keys(rules).filter((h) => !covered.has(h));
+  if (loose.length) {
+    for (const c of collect(document, () => true, { text: true })) {
+      if (!loose.includes(c.hex)) continue;
+      overrides.push({ el: c.use.el, prop: c.use.prop, value: rules[c.hex] });
+      changed++;
     }
   }
 

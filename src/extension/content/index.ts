@@ -11,6 +11,7 @@ import { planFix } from './fix';
 import { clearPlan, resume, suspend } from './inject';
 import { inRegion, startCircle, toast } from './circle';
 import { isNaming, setNaming } from './namer';
+import { nameColour } from '../../core/color/names';
 import { previewCss, runAudit, setHighlights } from './audit';
 
 declare global {
@@ -85,12 +86,18 @@ async function runFix(profile: Profile): Promise<void> {
 // the circled colours become one must-differ set; results are saved as locked colours
 async function circleFix(poly: [number, number][], profile: Profile): Promise<void> {
   suspend();
-  const cands = collect(document, inRegion(poly));
+  const region = inRegion(poly);
+  const cands = collect(document, region, { text: true });
+  const photos = Array.from(document.querySelectorAll('img, picture, video, canvas')).some(region);
   if (state.fixed) resume();
   const byHex = new Map<string, RGB>();
   for (const c of cands) byHex.set(c.hex, c.rgb);
   if (byHex.size < 2) {
-    toast('Circle at least two colours');
+    const only = [...byHex.values()][0];
+    const photoHint = photos ? ' Photos can’t be recoloured: use Name colours to identify them.' : '';
+    toast(only
+      ? `Only one colour here (${nameColour(only).name}). Circle two colours you mix up.${photoHint}`
+      : `No colours to fix here.${photoHint || ' Try a chart, badge or coloured text.'}`);
     return;
   }
 

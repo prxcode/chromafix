@@ -87,9 +87,9 @@ export function toast(text: string): void {
   const el = document.createElement('div');
   el.id = TOAST_ID;
   el.textContent = text;
-  el.setAttribute('style', bannerStyle('bottom:24px'));
+  el.setAttribute('style', bannerStyle('bottom:24px') + ';max-width:min(520px,90vw);text-align:center;line-height:1.4');
   document.documentElement.appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => el.remove(), 5000);
 }
 
 function bannerStyle(pos: string): string {

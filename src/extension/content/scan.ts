@@ -3,7 +3,7 @@ import { chroma, parseCssColor, rgbToHex } from '../../core/color/convert';
 import { contrastRatio } from '../../core/color/contrast';
 import { statusOf, type Status } from '../../core/color/semantic';
 
-export type Prop = 'fill' | 'stroke' | 'background-color' | 'color';
+export type Prop = 'fill' | 'stroke' | 'background-color' | 'color' | 'border-color';
 
 // one place a colour is used on the page
 export interface Use {
@@ -32,7 +32,7 @@ export interface ScannedSet {
 
 const SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line';
 const MIN_CHROMA = 10;
-const MAX_ELEMENTS = 6000;
+const MAX_ELEMENTS = 15000;
 const GRAPHIC_CONTRAST = 3;
 const TEXT_CONTRAST = 4.5;
 
@@ -51,20 +51,35 @@ export function scanPage(root: ParentNode = document): ScannedSet[] {
   return out.filter((s) => s.colours.length >= 2);
 }
 
-export function collect(root: ParentNode, keep: (el: Element) => boolean = () => true): Candidate[] {
+export interface CollectOptions {
+  // also read text and border colours (circle to fix, locked rules)
+  text?: boolean;
+}
+
+export function collect(root: ParentNode, keep: (el: Element) => boolean = () => true, opts: CollectOptions = {}): Candidate[] {
   const out: Candidate[] = [];
-  const els = Array.from(root.querySelectorAll('*')).slice(0, MAX_ELEMENTS);
-  for (const el of els) {
-    if (isOurs(el) || !isVisible(el) || !keep(el)) continue;
+  let seen = 0;
+  // filter first, then cap, so content far down a big page is still reachable
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    if (isOurs(el) || !keep(el) || !isVisible(el)) continue;
+    if (++seen > MAX_ELEMENTS) break;
     const cs = getComputedStyle(el);
-    if (el.matches(SHAPES)) {
+    if (el.matches(SHAPES) || (opts.text && el.matches('text, use'))) {
       push(out, el, 'fill', cs.fill);
       push(out, el, 'stroke', cs.stroke);
     } else if (!(el instanceof SVGElement)) {
       push(out, el, 'background-color', cs.backgroundColor);
+      if (opts.text) {
+        if (hasOwnText(el)) push(out, el, 'color', cs.color);
+        if (parseFloat(cs.borderTopWidth) > 0) push(out, el, 'border-color', cs.borderTopColor);
+      }
     }
   }
   return out;
+}
+
+function hasOwnText(el: Element): boolean {
+  return Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
 }
 
 function push(out: Candidate[], el: Element, prop: Prop, value: string): void {
