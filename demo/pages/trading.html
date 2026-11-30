@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markets</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .tick { font-variant-numeric: tabular-nums; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+    .open { background: #16a34a; }
+    .closed { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Markets: ACME Index</h1>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a><a href="metro.html">Metro</a><a href="trading.html">Markets</a><a href="signup.html">Sign up</a></nav>
+  </header>
+  <main>
+    <section class="card" data-case="candles" data-expect="trap">
+      <h2>Daily candles (green = up day, red = down day)</h2>
+      <svg id="candles" width="100%" viewBox="0 0 560 260" role="img" aria-label="Candlestick chart"></svg>
+    </section>
+    <section class="card" data-case="volume" data-expect="ok">
+      <h2>Volume (single colour, control)</h2>
+      <svg id="volume" width="100%" viewBox="0 0 560 120" role="img" aria-label="Volume bars"></svg>
+    </section>
+    <section class="card" data-case="exchanges" data-expect="trap">
+      <h2>Exchanges</h2>
+      <table>
+        <tr><td><span class="dot open"></span>Dubai</td><td class="tick">09:00–15:00</td></tr>
+        <tr><td><span class="dot closed"></span>London</td><td class="tick">11:00–19:30</td></tr>
+        <tr><td><span class="dot open"></span>Mumbai</td><td class="tick">07:45–14:00</td></tr>
+        <tr><td><span class="dot closed"></span>New York</td><td class="tick">17:30–00:00</td></tr>
+      </table>
+    </section>
+  </main>
+  <script>
+    // fixed seed so the chart is the same every demo
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('candles');
+    const vol = document.getElementById('volume');
+    let price = 120;
+    for (let i = 0; i < 32; i++) {
+      const open = price;
+      const close = open + (rand() - 0.48) * 8;
+      const high = Math.max(open, close) + rand() * 3;
+      const low = Math.min(open, close) - rand() * 3;
+      price = close;
+      const up = close >= open;
+      const color = up ? '#16a34a' : '#dc2626';
+      const x = 20 + i * 16.5;
+      const y = (v) => 240 - (v - 90) * 3.2;
+      const wick = document.createElementNS(ns, 'line');
+      wick.setAttribute('x1', x + 5); wick.setAttribute('x2', x + 5); wick.setAttribute('y1', y(high)); wick.setAttribute('y2', y(low));
+      wick.setAttribute('stroke', color); wick.setAttribute('stroke-width', 1.5);
+      const body = document.createElementNS(ns, 'rect');
+      body.setAttribute('x', x); body.setAttribute('width', 10);
+      body.setAttribute('y', y(Math.max(open, close))); body.setAttribute('height', Math.max(2, Math.abs(close - open) * 3.2));
+      body.setAttribute('fill', color);
+      svg.append(wick, body);
+      const v = document.createElementNS(ns, 'rect');
+      const h = 20 + rand() * 80;
+      v.setAttribute('x', x); v.setAttribute('width', 10); v.setAttribute('y', 110 - h); v.setAttribute('height', h);
+      v.setAttribute('fill', '#64748b');
+      vol.appendChild(v);
+    }
+  </script>
+</body>
+</html>

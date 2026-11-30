@@ -9,16 +9,16 @@
 <body>
   <header>
     <h1>Campus Energy Dashboard</h1>
-    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a><a href="metro.html">Metro</a><a href="trading.html">Markets</a><a href="signup.html">Sign up</a></nav>
   </header>
   <main>
-    <section class="card">
+    <section class="card" data-case="dash-lines" data-expect="trap">
       <h2>Power use by building (kWh)</h2>
       <svg id="lines" width="100%" viewBox="0 0 460 240" role="img" aria-label="Line chart"></svg>
       <div class="legend" id="lines-legend"></div>
     </section>
 
-    <section class="card">
+    <section class="card" data-case="dash-status" data-expect="trap">
       <h2>Building status</h2>
       <table>
         <tr><th>Building</th><th>Meter</th><th>Status</th></tr>
@@ -30,12 +30,12 @@
       </table>
     </section>
 
-    <section class="card">
+    <section class="card" data-case="dash-pie" data-expect="trap">
       <h2>Share of total use</h2>
       <svg id="pie" width="100%" viewBox="0 0 460 220" role="img" aria-label="Pie chart"></svg>
     </section>
 
-    <section class="card">
+    <section class="card" data-case="dash-links" data-expect="trap">
       <h2>Notes</h2>
       <p class="copy">Usage spiked in the <a href="#">Labs building</a> after the new equipment arrived.
       Facilities has opened a <a href="#">maintenance ticket</a> and will publish the

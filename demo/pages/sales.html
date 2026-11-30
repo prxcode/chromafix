@@ -9,15 +9,15 @@
 <body>
   <header>
     <h1>Quarterly Sales by Region</h1>
-    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a><a href="metro.html">Metro</a><a href="trading.html">Markets</a><a href="signup.html">Sign up</a></nav>
   </header>
   <main>
-    <section class="card">
+    <section class="card" data-case="sales-stacked" data-expect="trap">
       <h2>Revenue (AED k), stacked by region</h2>
       <svg id="bars" width="100%" viewBox="0 0 460 260" role="img" aria-label="Stacked bar chart"></svg>
       <div class="legend" id="bars-legend"></div>
     </section>
-    <section class="card">
+    <section class="card" data-case="sales-target" data-expect="trap">
       <h2>Target vs actual</h2>
       <svg id="ta" width="100%" viewBox="0 0 460 260" role="img" aria-label="Grouped bar chart"></svg>
       <div class="legend" id="ta-legend"></div>

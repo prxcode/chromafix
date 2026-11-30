@@ -15,5 +15,5 @@ td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef0f2; }
 .chip.fail { background: #d93a2b; }
 .chip.warn { background: #e0a100; }
 p.copy { line-height: 1.6; font-size: 15px; }
-p.copy a { color: #c0392b; text-decoration: none; }
+p.copy a { color: #a5312a; text-decoration: none; }
 nav a { color: #1c1f24; }

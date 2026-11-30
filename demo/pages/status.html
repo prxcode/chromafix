@@ -17,10 +17,10 @@
 <body>
   <header>
     <h1>Student Services Status</h1>
-    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a></nav>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a><a href="metro.html">Metro</a><a href="trading.html">Markets</a><a href="signup.html">Sign up</a></nav>
   </header>
   <main>
-    <section class="card">
+    <section class="card" data-case="status-now" data-expect="trap">
       <h2>Right now</h2>
       <table>
         <tr><td><span class="dot up"></span>Learning portal</td><td>Operational</td></tr>
@@ -30,11 +30,11 @@
         <tr><td><span class="dot down"></span>Printing</td><td>Outage</td></tr>
       </table>
     </section>
-    <section class="card">
+    <section class="card" data-case="status-uptime" data-expect="trap">
       <h2>Exam registration, last 30 days</h2>
       <div class="grid" id="uptime"></div>
     </section>
-    <section class="card">
+    <section class="card" data-case="status-builds" data-expect="trap">
       <h2>Build checks</h2>
       <table>
         <tr><td>unit tests</td><td><span class="chip ok">passed</span></td></tr>

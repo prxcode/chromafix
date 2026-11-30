@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City Metro Map</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .map-legend { display: flex; gap: 18px; font-size: 14px; margin-top: 8px; }
+    .map-legend span.bar { display: inline-block; width: 26px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>City Metro: Network Map</h1>
+    <nav><a href="dashboard.html">Overview</a><a href="sales.html">Sales</a><a href="status.html">Services</a><a href="metro.html">Metro</a><a href="trading.html">Markets</a><a href="signup.html">Sign up</a></nav>
+  </header>
+  <main>
+    <section class="card" data-case="metro-red-green" data-expect="trap">
+      <h2>Metro lines (red line and green line share two interchanges)</h2>
+      <svg id="map" width="100%" viewBox="0 0 520 320" role="img" aria-label="Metro map"></svg>
+      <div class="map-legend">
+        <span><span class="bar" style="background:#d7263d"></span>Red Line</span>
+        <span><span class="bar" style="background:#3aa655"></span>Green Line</span>
+      </div>
+    </section>
+
+    <section class="card" data-case="metro-accessible" data-expect="ok">
+      <h2>Same map, designed accessibly (control)</h2>
+      <svg id="map2" width="100%" viewBox="0 0 520 320" role="img" aria-label="Accessible metro map"></svg>
+      <div class="map-legend">
+        <span><span class="bar" style="background:#0072b2"></span>Blue Line</span>
+        <span><span class="bar" style="background:#e69f00"></span>Gold Line</span>
+      </div>
+    </section>
+  </main>
+  <script>
+    // a made-up city: two lines crossing at two interchange stations
+    const ns = 'http://www.w3.org/2000/svg';
+    const red = [[30, 260], [110, 220], [190, 180], [270, 150], [350, 110], [430, 70], [500, 40]];
+    const green = [[40, 60], [120, 100], [190, 180], [260, 230], [350, 110], [420, 200], [500, 280]];
+    const names = { '190,180': 'Central', '350,110': 'Harbour' };
+    function draw(id, lines) {
+      const svg = document.getElementById(id);
+      for (const [pts, color, dash] of lines) {
+        const pl = document.createElementNS(ns, 'polyline');
+        pl.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+        pl.setAttribute('fill', 'none');
+        pl.setAttribute('stroke', color);
+        pl.setAttribute('stroke-width', 7);
+        pl.setAttribute('stroke-linejoin', 'round');
+        if (dash) pl.setAttribute('stroke-dasharray', dash);
+        svg.appendChild(pl);
+      }
+      for (const [pts, color] of lines) {
+        for (const [x, y] of pts) {
+          const key = `${x},${y}`;
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', names[key] ? 9 : 5);
+          c.setAttribute('fill', '#ffffff'); c.setAttribute('stroke', names[key] ? '#1c1f24' : color); c.setAttribute('stroke-width', 3);
+          svg.appendChild(c);
+          if (names[key]) {
+            const t = document.createElementNS(ns, 'text');
+            t.setAttribute('x', x + 12); t.setAttribute('y', y - 10); t.setAttribute('font-size', 13); t.setAttribute('font-weight', 700);
+            t.setAttribute('fill', '#1c1f24');
+            t.textContent = names[key];
+            svg.appendChild(t);
+          }
+        }
+      }
+    }
+    draw('map', [[red, '#d7263d'], [green, '#3aa655']]);
+    draw('map2', [[red, '#0072b2'], [green, '#e69f00', '12 6']]);
+  </script>
+</body>
+</html>
