@@ -48,3 +48,11 @@ describe('suggestContrast', () => {
     expect(suggestContrast([0, 0, 0], white, 4.5)).toEqual([0, 0, 0]);
   });
 });
+
+describe('suggestContrast direction', () => {
+  it('flips white text to dark when lightening cannot pass', () => {
+    const green: RGB = [46, 158, 68];
+    const out = suggestContrast([255, 255, 255], green, 4.5);
+    expect(contrastRatio(out, green)).toBeGreaterThanOrEqual(4.5);
+  });
+});
