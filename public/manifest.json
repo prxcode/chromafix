@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "ChromaFix",
+  "version": "0.1.0",
+  "description": "Recolours only the colours you can't tell apart, keeping the rest of the page's design.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "ChromaFix",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}
