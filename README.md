@@ -229,4 +229,6 @@ Canvas chart support, a GitHub Action around the CLI, Firefox, and a study with 
 
 ## Licence
 
-_TBD_ (e.g. MIT)
+[PolyForm Noncommercial 1.0.0](LICENSE) © 2026 prxcode.
+
+The source is public: you can use, study, modify and share ChromaFix for personal, educational, research and non-profit purposes. **Commercial use, including selling it or bundling it into a paid product, is not allowed** without written permission. For a commercial licence, open an issue or contact [@prxcode](https://github.com/prxcode).
