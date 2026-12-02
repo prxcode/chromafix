@@ -2,7 +2,7 @@
 
 > Filters show you what a page looks like. ChromaFix fixes what you can't tell apart.
 
-**Hack After Hours 2026** · ACM-W, BITS Pilani Dubai Campus · **Track: Accessibility & Inclusive Tech** · v1.0.0
+**Accessibility & inclusive tech** · v1.0.0
 
 ChromaFix is a Chrome extension with two modes:
 
@@ -109,7 +109,7 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 ### Why this approach
 - A page-wide filter has no notion of which colours must differ. The decision of *what* to change and *to what* is the product, and this component makes it.
 - No model is trained, on purpose: there is no labelled dataset for this task, and a perceptual model + optimiser is **inspectable, deterministic and testable**. Every number on the score card can be traced back to a formula.
-- The optional language model is used only where it is good (writing code in a developer's style) and is never trusted unchecked: our own scorer is the judge.
+- The optional language model is used only where it is good (writing code in a developer's style) and is never trusted unchecked: ChromaFix's own scorer has the final say.
 
 ### How we tested it
 | Test | Method | Result |
@@ -144,15 +144,15 @@ What this shows: a global filter changes almost every colour and still leaves se
 
 **Parameters.** Confusable threshold `T` = ΔE00 10 and fidelity budget `δ` = ΔE00 30. With `T` = 10, the Okabe-Ito palette (designed to be CVD-safe) scores 0 confusable pairs for all three types, while common defaults such as d3 Category10 and Tableau 10 fail, which matches published guidance on those palettes.
 
-**Honest caveats.** On 9 to 10 colour palettes ChromaFix has to move most colours (mean shift 12 to 19 ΔE00), and some only just clear the threshold (Plotly default: worst case 10.3). The benchmark corpus is small and was built by the team (see section 4). The detection pages and labels were made by us too, so 100% there means "catches the patterns we designed for", not "catches everything on the web". It measures separation under a simulation model; it is not a study with colour-blind people.
+**Honest caveats.** On 9 to 10 colour palettes ChromaFix has to move most colours (mean shift 12 to 19 ΔE00), and some only just clear the threshold (Plotly default: worst case 10.3). The benchmark corpus is small and was built by me (see section 4). The detection pages and labels were made by me too, so 100% there means "catches the patterns we designed for", not "catches everything on the web". It measures separation under a simulation model; it is not a study with colour-blind people.
 
 ## Run it
 
 **Prerequisites:** Node.js 20+, Google Chrome (or any Chromium browser).
 
 ```bash
-git clone https://github.com/prxcode/hah26-disqualified.git
-cd hah26-disqualified
+git clone https://github.com/prxcode/chromafix.git
+cd chromafix
 npm install
 npm run build        # bundles the extension into dist/
 npm run demo         # serves the demo pages at http://localhost:5173
@@ -188,9 +188,8 @@ cli/               audit command for CI and PR previews
 public/            manifest.json, icons/
 tests/             core/ and ext/ unit tests
 benchmark/         corpus/, results/, palette and detection runners
-demo/pages/        offline pages used in the live demo
+demo/pages/        offline demo pages
 docs/assets/       screenshots and diagrams
-pitch/             pitch deck (PDF)
 ```
 
 ## 4. Datasets, models, libraries and APIs
@@ -202,21 +201,16 @@ pitch/             pitch deck (PDF)
 | Fidaner, Lin & Ozguven, *Analysis of Color Blindness* (daltonization) | Global baseline in the benchmark | Cited |
 | Benchmark palettes | Default palettes of d3, Tableau, Chart.js, Google Charts, Excel, Plotly, ggplot2, ColorBrewer, seaborn; status colours of Bootstrap, Material, GitHub Primer; Okabe-Ito and viridis as CVD-safe controls | Hex values only, with source URL and licence per entry in [benchmark/corpus/palettes/](benchmark/corpus/palettes/) |
 | CSS named colours | Colour names in the hover tool (nearest by CIEDE2000) | W3C CSS Color Module Level 4 |
-| Demo pages | Written by the team for this project, including a made-up metro map and market chart | Same as repo |
+| Demo pages | Written for this project, including a made-up metro map and market chart | Same as repo |
 | Optional model APIs | Dev Mode AI patches only, with the developer's own key or local model: Google Gemini API, or any OpenAI-compatible server (e.g. Ollama) | Provider's terms; off by default |
 
 **Libraries (development only, nothing is bundled from third parties):** TypeScript (Apache-2.0), esbuild (MIT), Vitest (MIT), tsx (MIT), Playwright (Apache-2.0). All colour maths (conversions, CIEDE2000, simulation, optimiser) is written from the papers above.
 
 No datasets with personal data are used. The user-facing extension makes no network requests; the only optional network use is the developer-configured model in Dev Mode.
 
-## 5. Team
+## Author
 
-| Name | Role |
-| --- | --- |
-| _TBD_ | Extension front end: popup, presets, simulation, before/after toggle |
-| _TBD_ | Page analysis: scan, grouping, injection and revert |
-| _TBD_ | Colour science: simulation, ΔE00, optimiser, benchmark |
-| _TBD_ | Pitch and polish: demo pages, corpus, deck, README |
+Built and maintained by [@prxcode](https://github.com/prxcode).
 
 ## Limitations
 

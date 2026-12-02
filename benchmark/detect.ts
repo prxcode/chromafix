@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     '| --- | --- | --- | --- | --- |',
     ...rows,
     '',
-    'Caveat: the pages and labels were made by the team, so this measures the scanner on known patterns, not on arbitrary websites.',
+    'Caveat: the pages and labels were made for this project, so this measures the scanner on known patterns, not on arbitrary websites.',
     '',
   ].join('\n');
   writeFileSync(resolve(ROOT, 'benchmark/results/detection.md'), md);
