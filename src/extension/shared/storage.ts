@@ -64,6 +64,6 @@ export function decodePreset(code: string): Preset {
     hue: num(d.h, -180, 180, 0),
     saturation: num(d.a, 0, 2, 1),
     cues: d.c !== false,
-    pageTheme: d.p === 'dark' || d.p === 'light' ? d.p : 'original',
+    pageTheme: d.p === 'system' || d.p === 'dark' || d.p === 'light' ? d.p : 'original',
   };
 }

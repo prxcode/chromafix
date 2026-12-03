@@ -96,10 +96,10 @@ function renderPresetSelect(): void {
     .join('');
 }
 
-// the popup follows the page theme; original follows the system setting
+// the popup follows the page theme; original and auto follow the system setting
 function renderTheme(): void {
   const root = document.documentElement;
-  if (profile.pageTheme === 'original') delete root.dataset.theme;
+  if (profile.pageTheme === 'original' || profile.pageTheme === 'system') delete root.dataset.theme;
   else root.dataset.theme = profile.pageTheme;
 }
 

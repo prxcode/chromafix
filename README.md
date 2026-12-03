@@ -63,14 +63,14 @@ Everything runs locally in the browser. No backend, no accounts, no API keys, an
 | **Shapes, icons and labels** | On by default. Charts get dash styles, hatching and **direct labels** at the end of each line; status dots and chips get ✓ ✕ ! icons; form fields whose error or success is shown only by border colour get "✕ Error" / "✓ OK" and a dashed border; colour-only links are underlined. |
 | **Your vision profile** | Protan, deutan, tritan or monochrome, with a severity slider (mild to strong). |
 | **Name colours** | Hover anything to read its colour in plain English ("Crimson · vivid red"). Photos, video and heatmaps are read from the real pixel under the pointer (a screenshot of the visible tab, taken only while naming is on); click for the system eyedropper (`Alt+Shift+N`). |
-| **Page theme** | Make any site dark or light. Hues are kept, photos and video are left as they are, and it combines with the fix. |
+| **Page theme** | Make any site dark or light, or pick **Auto** (the default) to match your system setting and switch live when it changes. Hues are kept, photos and video are left as they are, and it combines with the fix. |
 | **Simulate / Show original** | See the page as your profile sees it; flip between original and fixed. |
 | **Circle to fix** | Draw around anything still confusing, including coloured text, icons and borders (`Alt+Shift+C`). Those colours become one group, get re-solved and are saved for the site. |
 | **Lock a colour** | Click any fixed colour in the score card and pick your own. It is pinned and the optimiser re-solves the rest around it. |
 | **Tune colours** | Manual hue shift and saturation sliders. |
 | **Presets and sharing** | Six built-in presets; save your own; copy a `CHROMAFIX-…` share code that someone else imports in one paste. |
 | **Remember this site** | Locked and circled colours are stored per site. **Always fix** asks permission for that one site and fixes it on every load. |
-| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle, `Alt+Shift+N` name colours. The popup follows the page theme (Original follows your system setting). |
+| **Shortcuts** | `Alt+Shift+F` fix or undo, `Alt+Shift+C` circle, `Alt+Shift+N` name colours. The popup follows the page theme (Original and Auto follow your system setting). |
 
 **Mode 2: for developers**
 

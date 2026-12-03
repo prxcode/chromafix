@@ -12,7 +12,8 @@ export interface Profile {
   pageTheme: PageTheme;
 }
 
-export type PageTheme = 'original' | 'dark' | 'light';
+// system: dark or light to match the os / browser setting
+export type PageTheme = 'original' | 'system' | 'dark' | 'light';
 
 export interface Preset extends Profile {
   name: string;
@@ -71,15 +72,15 @@ export type Msg =
   | { kind: 'RESET' }
   | { kind: 'GET_STATE' };
 
-export const DEFAULT_PROFILE: Profile = { type: 'deutan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'original' };
+export const DEFAULT_PROFILE: Profile = { type: 'deutan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'system' };
 
 export const BUILT_IN_PRESETS: Preset[] = [
-  { name: 'Deuteranopia (strong)', type: 'deutan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
-  { name: 'Deuteranomaly (mild)', type: 'deutan', severity: 0.5, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
-  { name: 'Protanopia (strong)', type: 'protan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
-  { name: 'Protanomaly (mild)', type: 'protan', severity: 0.5, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
-  { name: 'Tritanopia', type: 'tritan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
-  { name: 'Monochrome', type: 'achroma', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'original' },
+  { name: 'Deuteranopia (strong)', type: 'deutan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
+  { name: 'Deuteranomaly (mild)', type: 'deutan', severity: 0.5, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
+  { name: 'Protanopia (strong)', type: 'protan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
+  { name: 'Protanomaly (mild)', type: 'protan', severity: 0.5, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
+  { name: 'Tritanopia', type: 'tritan', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
+  { name: 'Monochrome', type: 'achroma', severity: 1, hue: 0, saturation: 1, cues: true, pageTheme: 'system' },
 ];
 
 export interface Issue {

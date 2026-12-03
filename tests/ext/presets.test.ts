@@ -27,6 +27,10 @@ describe('preset share codes', () => {
     expect(decodePreset(code)).toEqual({ name: 'x', type: 'protan', severity: 1, hue: 180, saturation: 0, cues: true, pageTheme: 'original' });
   });
 
+  it('keeps the auto (system) page theme', () => {
+    expect(decodePreset(encodePreset({ ...P, pageTheme: 'system' })).pageTheme).toBe('system');
+  });
+
   it('rejects unknown vision types', () => {
     const code = 'CHROMAFIX-' + btoa(JSON.stringify({ v: 1, n: 'x', t: 'purple', s: 1, h: 0, a: 1 }));
     expect(() => decodePreset(code)).toThrow();

@@ -11,7 +11,7 @@ const THEME_STYLE_ID = 'chromafix-theme';
 // dark mode uses a partial invert so white lands on charcoal (#1f1f1f) and black text on #e0e0e0;
 // light mode stays a full invert so dark pages become a clean white
 const DARK_INVERT = 0.88;
-function flipFor(theme: PageTheme): { page: string; media: string } {
+function flipFor(theme: 'dark' | 'light'): { page: string; media: string } {
   const a = theme === 'dark' ? DARK_INVERT : 1;
   // invert(a) maps v -> a + v(1-2a); its inverse is invert(1) then contrast(1/(2a-1)) about 0.5
   const undo = a === 1 ? '' : ` contrast(${(1 / (2 * a - 1)).toFixed(4)})`;
@@ -36,6 +36,17 @@ export function setPageTheme(mode: PageTheme): void {
   render();
 }
 
+// auto follows the os / browser colour scheme, and re-renders live when it changes
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+systemDark.addEventListener('change', () => {
+  if (view.theme === 'system') render();
+});
+
+function resolvedTheme(): 'original' | 'dark' | 'light' {
+  if (view.theme === 'system') return systemDark.matches ? 'dark' : 'light';
+  return view.theme;
+}
+
 export function pageIsDark(): boolean {
   for (const el of [document.body, document.documentElement]) {
     if (!el) continue;
@@ -46,8 +57,9 @@ export function pageIsDark(): boolean {
 }
 
 function flipping(): boolean {
-  if (view.theme === 'original') return false;
-  return view.theme === 'dark' ? !pageIsDark() : pageIsDark();
+  const theme = resolvedTheme();
+  if (theme === 'original') return false;
+  return theme === 'dark' ? !pageIsDark() : pageIsDark();
 }
 
 function mountThemeStyle(on: boolean): void {
@@ -57,10 +69,11 @@ function mountThemeStyle(on: boolean): void {
     return;
   }
   // rebuild when switching dark <-> light, since the unflip differs
-  if (existing?.getAttribute('data-theme') === view.theme) return;
+  const theme = resolvedTheme() === 'dark' ? 'dark' : 'light';
+  if (existing?.getAttribute('data-theme') === theme) return;
   existing?.remove();
   const style = document.createElement('style');
-  style.setAttribute('data-theme', view.theme);
+  style.setAttribute('data-theme', theme);
   style.id = THEME_STYLE_ID;
   style.setAttribute('data-chromafix', '');
   // pin the canvas colour so the flip covers the whole viewport, then unflip media.
@@ -68,7 +81,7 @@ function mountThemeStyle(on: boolean): void {
   // so unflipping it leaves a bright white page inside a dark ui
   const bg = pageIsDark() ? '#000' : '#fff';
   style.textContent = `html { background-color: ${bg} !important; }
-img, video, picture, iframe, embed, object, svg image, [style*="url("] { filter: ${flipFor(view.theme).media} !important; }`;
+img, video, picture, iframe, embed, object, svg image, [style*="url("] { filter: ${flipFor(theme).media} !important; }`;
   (document.head ?? document.documentElement).appendChild(style);
 }
 
@@ -96,7 +109,7 @@ function render(): void {
   const parts: string[] = [];
   const flip = view.tuneOn && flipping();
   mountThemeStyle(flip);
-  if (flip) parts.push(flipFor(view.theme).page);
+  if (flip) parts.push(flipFor(resolvedTheme() === 'dark' ? 'dark' : 'light').page);
   if (view.tuneOn && view.hue) parts.push(`hue-rotate(${view.hue}deg)`);
   if (view.tuneOn && view.saturation !== 1) parts.push(`saturate(${view.saturation})`);
   if (view.sim) {
