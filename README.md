@@ -146,9 +146,30 @@ What this shows: a global filter changes almost every colour and still leaves se
 
 **Honest caveats.** On 9 to 10 colour palettes ChromaFix has to move most colours (mean shift 12 to 19 ΔE00), and some only just clear the threshold (Plotly default: worst case 10.3). The benchmark corpus is small and was built by me (see section 4). The detection pages and labels were made by me too, so 100% there means "catches the patterns we designed for", not "catches everything on the web". It measures separation under a simulation model; it is not a study with colour-blind people.
 
-## Run it
+## Install
 
-**Prerequisites:** Node.js 20+, Google Chrome (or any Chromium browser).
+No build step needed. Works in Chrome, Edge, Brave and other Chromium browsers.
+
+1. Download `chromafix-vX.Y.Z.zip` from the [latest release](https://github.com/prxcode/chromafix/releases/latest) and unzip it into a folder you will keep (for example `Documents/chromafix`).
+2. Open `chrome://extensions` and switch on **Developer mode** (top right).
+3. Click **Load unpacked** and select the unzipped folder.
+
+**Updating.** ChromaFix checks GitHub once a day. When a new version is out, its icon shows a **NEW** badge and the popup links to the release. Unzip the new version over the same folder, then press **Reload** on ChromaFix in `chrome://extensions`. Your settings are kept.
+
+> Chrome only auto-updates extensions installed from the Chrome Web Store; it blocks other `.crx` installs. Once ChromaFix is on the store, installing from there gives silent automatic updates.
+
+## Releasing (maintainers)
+
+1. Bump `version` in `package.json` (the manifest version is stamped from it at build time).
+2. Commit, then tag and push: `git tag v1.1.0 && git push origin main v1.1.0`.
+3. The `release` workflow tests, builds `chromafix-v1.1.0.zip` and attaches it to a GitHub Release.
+4. If the repository secrets `CWS_EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and `CWS_REFRESH_TOKEN` are set, it also uploads and publishes the zip to the Chrome Web Store.
+
+`npm run package` builds the same zip locally into `release/`.
+
+## Run it from source
+
+**Prerequisites:** Node.js 22+, Google Chrome (or any Chromium browser).
 
 ```bash
 git clone https://github.com/prxcode/chromafix.git

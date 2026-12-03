@@ -7,8 +7,19 @@ import type { PageTheme } from '../shared/messages';
 const SVG_ID = 'chromafix-sim-svg';
 const FILTER_ID = 'chromafix-sim';
 const THEME_STYLE_ID = 'chromafix-theme';
-// invert brightness but keep hues; media is flipped back so photos look normal
-const FLIP = 'invert(1) hue-rotate(180deg)';
+// invert brightness but keep hues; media is flipped back so photos look normal.
+// dark mode uses a partial invert so white lands on charcoal (#1f1f1f) and black text on #e0e0e0;
+// light mode stays a full invert so dark pages become a clean white
+const DARK_INVERT = 0.88;
+function flipFor(theme: PageTheme): { page: string; media: string } {
+  const a = theme === 'dark' ? DARK_INVERT : 1;
+  // invert(a) maps v -> a + v(1-2a); its inverse is invert(1) then contrast(1/(2a-1)) about 0.5
+  const undo = a === 1 ? '' : ` contrast(${(1 / (2 * a - 1)).toFixed(4)})`;
+  return {
+    page: `invert(${a}) hue-rotate(180deg)`,
+    media: `hue-rotate(180deg) invert(1)${undo}`,
+  };
+}
 
 const view = {
   sim: null as SimMode | null,
@@ -45,14 +56,19 @@ function mountThemeStyle(on: boolean): void {
     existing?.remove();
     return;
   }
-  if (existing) return;
+  // rebuild when switching dark <-> light, since the unflip differs
+  if (existing?.getAttribute('data-theme') === view.theme) return;
+  existing?.remove();
   const style = document.createElement('style');
+  style.setAttribute('data-theme', view.theme);
   style.id = THEME_STYLE_ID;
   style.setAttribute('data-chromafix', '');
-  // pin the canvas colour so the flip covers the whole viewport, then unflip media
+  // pin the canvas colour so the flip covers the whole viewport, then unflip media.
+  // <canvas> is left flipped: apps like google docs / sheets draw the document itself on canvas,
+  // so unflipping it leaves a bright white page inside a dark ui
   const bg = pageIsDark() ? '#000' : '#fff';
   style.textContent = `html { background-color: ${bg} !important; }
-img, video, picture, canvas, iframe, embed, object, svg image, [style*="url("] { filter: ${FLIP} !important; }`;
+img, video, picture, iframe, embed, object, svg image, [style*="url("] { filter: ${flipFor(view.theme).media} !important; }`;
   (document.head ?? document.documentElement).appendChild(style);
 }
 
@@ -80,7 +96,7 @@ function render(): void {
   const parts: string[] = [];
   const flip = view.tuneOn && flipping();
   mountThemeStyle(flip);
-  if (flip) parts.push(FLIP);
+  if (flip) parts.push(flipFor(view.theme).page);
   if (view.tuneOn && view.hue) parts.push(`hue-rotate(${view.hue}deg)`);
   if (view.tuneOn && view.saturation !== 1) parts.push(`saturate(${view.saturation})`);
   if (view.sim) {

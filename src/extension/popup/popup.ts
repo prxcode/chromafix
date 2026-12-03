@@ -6,6 +6,7 @@ import {
 } from '../shared/storage';
 import { disableAuto, enableAuto } from '../shared/auto';
 import { initDev } from './dev';
+import { getStoredUpdate } from '../shared/update';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -331,8 +332,18 @@ function bind(): void {
   });
 }
 
+async function showUpdate(): Promise<void> {
+  const info = await getStoredUpdate();
+  if (!info) return;
+  const a = $<HTMLAnchorElement>('update-banner');
+  a.href = info.url;
+  a.innerHTML = `<strong>Update available: v${info.version}</strong> · download it, then replace your ChromaFix folder and press Reload in chrome://extensions`;
+  a.hidden = false;
+}
+
 async function init(): Promise<void> {
   [profile, saved] = await Promise.all([getProfile(), getPresets()]);
+  void showUpdate();
   renderProfile();
   bind();
   await run(connect);

@@ -1,6 +1,6 @@
 {
   "name": "chromafix",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "prxcode",
@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
     "watch": "node scripts/build.mjs --watch",
     "demo": "node scripts/serve-demo.mjs",
     "typecheck": "tsc --noEmit",
